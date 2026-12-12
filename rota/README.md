@@ -2,49 +2,51 @@
 
 Aplicativo independente para visualizar posições GPS dos ônibus e BRT do Rio de Janeiro.
 
-## O que mudou nesta versão
+## Experiência
 
-- O mapa deixou de depender dos tiles CARTO que exibiam `API KEY REQUIRED`. Agora utiliza OpenStreetMap com tratamento visual escuro por CSS.
-- O navegador não consulta mais diretamente a API da Prefeitura.
-- A integração usa a API de geolocalização usada no código público do painel oficial da SMTR: `https://its.mobilidade.rio/v1/geolocalizacao/veiculos`.
-- A consulta respeita o contrato documentado pelo próprio painel: `limit=5000`, `minuto_utc` (um minuto por chamada) e paginação por `next_cursor`.
-- A primeira carga consulta os cinco minutos fechados mais recentes; as atualizações seguintes consultam apenas o último minuto fechado.
-- Os campos lidos seguem o payload atual do painel oficial: `id_veiculo`, `servico`, `latitude`, `longitude`, `datetime`, `velocidade`, `modo` e `sistema`.
-- O app mantém a última posição conhecida por até cinco minutos, evitando que os veículos desapareçam do mapa por uma única atualização incompleta.
+- Interface mobile first, com mapa como área principal.
+- Busca por número de linha ou veículo.
+- Visualizações de veículos no mapa, próximos, favoritos e linhas.
+- Painel inferior expansível no celular.
+- Favoritos salvos localmente no navegador.
+- Localização do usuário, mediante permissão.
+- Atualização automática dos dados a cada 60 segundos.
+- PWA instalável, com manifesto e cache básico da estrutura do aplicativo.
 
 ## Estrutura
 
-- `index.html`: interface responsiva, mapa Leaflet, pesquisa e favoritos.
-- `functions/api/sppo.js`: Cloudflare Pages Function que consulta a API de GPS no servidor e publica uma resposta same-origin em `/api/sppo`.
+- `index.html`: interface, mapa Leaflet, pesquisa, favoritos e interações.
+- `functions/api/sppo.js`: Cloudflare Pages Function que consulta a API de GPS no servidor.
+- `manifest.webmanifest`: identificação e configurações de instalação do PWA.
+- `sw.js`: cache básico da interface; a API e os tiles do mapa continuam dependendo de conexão.
+- `icon.svg`: ícone do ROTA.
 
-## Publicação recomendada
+## Publicação no Cloudflare Pages
 
-O repositório GitHub pode ser usado para versionar o código. Para executar a função intermediária sem manter um servidor próprio, publique com **Cloudflare Pages** conectado ao GitHub.
+O projeto usa Cloudflare Pages conectado ao GitHub.
 
-1. Envie o conteúdo desta pasta para a raiz de um repositório (ou configure `rota-build` como diretório raiz, conforme sua organização).
-2. No Cloudflare, abra **Workers & Pages → Create → Pages → Connect to Git**.
-3. Autorize o GitHub e selecione o repositório.
-4. Framework preset: **None**.
-5. Build command: deixe vazio.
-6. Build output directory: `.` (se o diretório raiz escolhido for a pasta que contém `index.html`).
-7. Faça o deploy. O Cloudflare Pages reconhece a pasta `functions/api` e disponibiliza a função em `/api/sppo`.
-8. Abra o endereço `.pages.dev`. A função também pode ser testada diretamente em `/api/sppo?initial=1`; ela deve responder com JSON.
+- Repositório: `git2n/git2n`
+- Branch de produção: `rota-app`
+- Root directory: `rota`
+- Framework preset: `None`
+- Build command: `exit 0`
+- Build output directory: `.`
 
-## Rodar localmente
+Cada commit enviado à branch `rota-app` inicia uma nova publicação automática no Cloudflare Pages.
 
-A função Pages não funciona abrindo `index.html` com `file://`. Para testar a aplicação completa localmente, use Wrangler:
+## Instalar no celular
 
-```bash
-npm install -D wrangler
-npx wrangler pages dev .
-```
+- **Android (Chrome):** abra o endereço do ROTA, toque no menu do navegador e escolha “Instalar app” ou “Adicionar à tela inicial”, se disponível.
+- **iPhone (Safari):** abra o endereço, toque em Compartilhar e escolha “Adicionar à Tela de Início”.
 
-Execute o comando na pasta que contém `index.html` e `functions/`.
+O ROTA pode manter a estrutura da interface em cache, mas a posição dos ônibus e os mapas dependem de conexão com a internet.
 
-## Fonte e limitações
+## Fonte e limitações dos dados
 
-O contrato usado para consumir o feed foi conferido no código público do painel de monitoramento da Secretaria Municipal de Transportes do Rio de Janeiro (`RJ-SMTR/app-monitoramento-realtime`, arquivo `src/hooks/getGPS.jsx`).
+A aplicação consulta a API pública de geolocalização usada pelo painel da SMTR: `https://its.mobilidade.rio/v1/geolocalizacao/veiculos`.
 
-A API pública pode ficar indisponível, responder parcialmente ou mudar novamente. Este aplicativo não gera previsão de chegada: mostra posição, velocidade e horário reportados pela fonte. Não tem vínculo com a Prefeitura.
+A função consulta posições por minuto UTC, pagina os resultados e consolida a posição mais recente de cada veículo. A primeira carga busca os cinco minutos fechados mais recentes; as atualizações seguintes consultam o último minuto fechado. O navegador mantém a última posição conhecida por até cinco minutos.
 
-O mapa utiliza OpenStreetMap; mantenha a atribuição exibida no rodapé do mapa e respeite a política de uso dos tiles.
+A API pública pode ficar indisponível, responder parcialmente ou mudar. O ROTA mostra posições, velocidade e horário reportados pela fonte; não calcula previsão oficial de chegada e não tem vínculo com a Prefeitura.
+
+O mapa usa Leaflet e OpenStreetMap. Mantenha a atribuição aos colaboradores do OpenStreetMap e respeite a política de uso dos tiles.
