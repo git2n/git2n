@@ -425,15 +425,24 @@ function decodeRoutePolyline(encoded,precision=5){
  }
  return coords;
 }
-function showRouteForVehicle(vehicle){
+function isLine554(value){
+ const code=String(value??'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ return code==='554'||code.startsWith('554INT9')||code.startsWith('554');
+}
+function showRoute554(fit=true){
  if(!routeLayer)return;
- routeLayer.clearLayers();
- if(!vehicle||String(vehicle.line).trim()!=='554')return;
- const rioSul=L.polyline(decodeRoutePolyline(ROUTE_554.rioSul),{color:'#F26CA7',weight:5,opacity:.9,lineCap:'round',lineJoin:'round'}).bindTooltip('554 · Sentido Rio Sul');
- const piabas=L.polyline(decodeRoutePolyline(ROUTE_554.piabas),{color:'#65A9FF',weight:5,opacity:.88,dashArray:'9 6',lineCap:'round',lineJoin:'round'}).bindTooltip('554 · Sentido Piabas');
- routeLayer.addLayer(rioSul);routeLayer.addLayer(piabas);
+ if(!routeLayer.getLayers().length){
+  const rioSul=L.polyline(decodeRoutePolyline(ROUTE_554.rioSul),{color:'#F26CA7',weight:6,opacity:1,lineCap:'round',lineJoin:'round'}).bindTooltip('554 · Sentido Rio Sul');
+  const piabas=L.polyline(decodeRoutePolyline(ROUTE_554.piabas),{color:'#65A9FF',weight:6,opacity:1,dashArray:'9 6',lineCap:'round',lineJoin:'round'}).bindTooltip('554 · Sentido Piabas');
+  routeLayer.addLayer(rioSul);routeLayer.addLayer(piabas);
+  routeLayer.eachLayer(layer=>layer.bringToFront());
+ }
  const bounds=routeLayer.getBounds();
- if(bounds.isValid())map.fitBounds(bounds,{padding:[48,48],maxZoom:13,animate:true});
+ if(fit&&bounds.isValid())map.fitBounds(bounds,{padding:[48,48],maxZoom:13,animate:true});
+}
+function showRouteForVehicle(vehicle){
+ if(isLine554(vehicle?.line))showRoute554(true);
+ else if(routeLayer)routeLayer.clearLayers();
 }
 
 function renderMarkers(){
@@ -479,6 +488,7 @@ function render(){
   :hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&(v.line.toLowerCase().includes(q)||v.id.toLowerCase().includes(q))):[];
  if(mode==='near'&&userCoords)result.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b));
  filtered=result;
+ if(hasSearched&&isLine554(q))showRoute554(true);else if(routeLayer&&routeLayer.getLayers().length)routeLayer.clearLayers();
  $('total').textContent=(hasSearched||mode==='near')?result.length.toLocaleString('pt-BR'):'—';
  $('lines').textContent=(hasSearched||mode==='near')?new Set(result.map(v=>v.line)).size.toLocaleString('pt-BR'):'—';
  $('listCount').textContent=result.length.toLocaleString('pt-BR')+' veículos';
@@ -497,7 +507,7 @@ function render(){
  list.querySelectorAll('.bus-row').forEach(el=>el.addEventListener('click',e=>{
   if(e.target.closest('.favorite-btn'))return;
   const v=result.find(x=>x.id===el.dataset.id);if(!v)return;
-  selectedVehicle=v.id;showRouteForVehicle(v);if(String(v.line).trim()!=='554')map.setView([v.lat,v.lon],16,{animate:true});
+  selectedVehicle=v.id;showRouteForVehicle(v);if(!isLine554(v.line))map.setView([v.lat,v.lon],16,{animate:true});
   markers.eachLayer(m=>{const p=m.getLatLng();if(Math.abs(p.lat-v.lat)<0.000001&&Math.abs(p.lng-v.lon)<0.000001)m.openPopup()});
   highlightSelected();
   if(window.innerWidth<=760){$('sheet').classList.add('collapsed');$('sheet').classList.remove('expanded')}
