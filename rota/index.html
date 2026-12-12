@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{color-scheme:dark;--bg:#101114;--surface:#181a20;--surface-2:#22252d;--surface-3:#2b2f38;--line:#30343d;--text:#f5f6f8;--muted:#9ba1ad;--soft:#c5cad2;--orange:#ff873d;--orange-2:#ffad78;--green:#49d69a;--yellow:#ffc45c;--red:#ff6672;--blue:#5b9cff;--header-h:64px;--safe-bottom:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:dark;--bg:#101114;--surface:#181a20;--surface-2:#22252d;--surface-3:#2b2f38;--line:#30343d;--text:#f5f6f8;--muted:#9ba1ad;--soft:#c5cad2;--orange:#F26CA7;--orange-2:#FF9BC4;--green:#49d69a;--yellow:#ffc45c;--red:#ff6672;--blue:#5b9cff;--header-h:64px;--safe-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}
 body{overflow:hidden}
@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .connection{display:flex;align-items:center;gap:7px;color:var(--green);font-size:11px;font-weight:700;letter-spacing:.3px}
 .connection-dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
 .updated{font-size:11px;color:var(--muted)}
-.install-btn{display:none;border:1px solid #765039;background:#33251e;color:var(--orange-2);border-radius:10px;padding:8px 11px;font-size:11px;font-weight:700}
+.install-btn{display:none;border:1px solid #75465d;background:#30202a;color:var(--orange-2);border-radius:10px;padding:8px 11px;font-size:11px;font-weight:700}
 .workspace{height:calc(100dvh - var(--header-h));min-height:0;display:grid;grid-template-columns:360px minmax(0,1fr)}
 .map-stage{position:relative;min-width:0;min-height:0;background:#252930;isolation:isolate}
 #map{position:absolute;inset:0;width:100%;height:100%;background:#252930}
@@ -56,7 +56,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .map-caption strong{color:var(--text);font:700 11px Manrope;letter-spacing:.3px}
 .map-legend{position:absolute;z-index:500;left:18px;bottom:18px;display:flex;gap:12px;padding:9px 11px;border:1px solid #414650;border-radius:11px;background:rgba(21,23,28,.9);font-size:10px;color:var(--soft);pointer-events:none}
 .map-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
-.busicon{min-width:34px;padding:4px 6px;border:2px solid #17191e;border-radius:8px;background:var(--orange);color:#171719;text-align:center;font:800 10px Manrope;box-shadow:0 3px 12px #0009;white-space:nowrap}
+.busicon{min-width:34px;max-width:64px;padding:4px 6px;border:2px solid #17191e;border-radius:8px;background:var(--orange);color:#171719;text-align:center;font:800 10px/1.05 Manrope;box-shadow:0 3px 12px #0009;white-space:normal;overflow-wrap:anywhere}.busicon.long{font-size:8px;letter-spacing:-.25px}
 .user-location{width:18px;height:18px;border:3px solid white;border-radius:50%;background:#438cff;box-shadow:0 0 0 7px #438cff33,0 2px 8px #0008}
 .sheet{position:relative;z-index:800;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line)}
 .sheet-head{padding:22px 18px 15px}
@@ -71,7 +71,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .sheet-grabber{display:none}
 .sheet-tabs{display:flex;gap:6px;padding:0 16px 12px;border-bottom:1px solid var(--line)}
 .tab{flex:1;min-width:0;border:1px solid transparent;border-radius:10px;background:var(--surface-2);padding:10px 7px;color:var(--muted);font-size:11px;font-weight:700}
-.tab.active{background:#3b291f;border-color:#8a4d2c;color:var(--orange-2)}
+.tab.active{background:#35202b;border-color:#914765;color:var(--orange-2)}
 .tab-count{display:inline-block;margin-left:4px;opacity:.8;font-size:10px}
 .list-heading{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 9px}
 .list-heading strong{font:800 10px Manrope;letter-spacing:.65px}
@@ -79,8 +79,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .bus-list{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 12px 16px;display:flex;flex-direction:column;gap:7px;scrollbar-width:thin;scrollbar-color:#414650 transparent}
 .bus-row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:13px;background:#1d2026;cursor:pointer;transition:border-color .15s,background .15s}
 .bus-row:active{background:#272b33}
-.bus-row.selected{border-color:#a85e35;background:#2b211d}
-.line-badge{width:48px;height:40px;flex:none;display:grid;place-items:center;border-radius:10px;background:#30343d;color:var(--orange-2);font:800 13px Manrope}
+.bus-row.selected{border-color:#9f456d;background:#2d2029}
+.line-badge{width:48px;height:40px;flex:none;display:grid;place-items:center;overflow:hidden;padding:2px;border-radius:10px;background:#30343d;color:var(--orange-2);font:800 13px/1.05 Manrope;text-align:center;overflow-wrap:anywhere;word-break:normal}.line-badge.long{font-size:8px;letter-spacing:-.25px}
 .bus-info{min-width:0;flex:1}
 .bus-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:700}
 .bus-info small{display:block;margin-top:4px;color:var(--muted);font-size:9px}
@@ -92,7 +92,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .line-row span{font-size:10px;color:var(--muted)}
 .empty-state{padding:24px 14px;text-align:center;color:var(--muted);font-size:11px;line-height:1.6;border:1px dashed #414650;border-radius:13px}
 .sheet-footer{margin-top:auto;padding:10px 16px max(10px,var(--safe-bottom));border-top:1px solid var(--line);color:#747b87;font-size:9px;line-height:1.5}
-.sheet-footer strong{color:#c1a38e}
+.sheet-footer strong{color:#d6a0b9}
 .mobile-only{display:none}
 @media(min-width:1100px){.search-card{max-width:560px}.sheet-head{padding-top:24px}}
 @media(max-width:760px){
@@ -136,7 +136,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
  .list-heading strong{font-size:9px}
  .bus-list{padding:0 10px 12px;gap:6px}
  .bus-row{padding:8px;gap:8px;border-radius:12px}
- .line-badge{width:43px;height:37px;font-size:12px}
+ .line-badge{width:43px;height:37px;font-size:12px}.line-badge.long{font-size:8px}
  .bus-info strong{font-size:10px}
  .bus-info small{font-size:8px}
  .bus-speed{font-size:9px}
@@ -200,7 +200,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
    <button class="map-tool" id="refreshBtn" type="button" aria-label="Atualizar ônibus" title="Atualizar dados">↻</button>
   </div>
   <div class="map-caption"><strong>MAPA AO VIVO</strong> · RIO DE JANEIRO</div>
-  <div class="map-legend"><span><i style="background:#ff873d"></i>Veículo</span><span><i style="background:#49d69a"></i>Em movimento</span><span><i style="background:#ffc45c"></i>Parado/lento</span></div>
+  <div class="map-legend"><span><i style="background:#F26CA7"></i>Veículo</span><span><i style="background:#49d69a"></i>Em movimento</span><span><i style="background:#ffc45c"></i>Parado/lento</span></div>
  </section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -263,12 +263,13 @@ async function loadData(){
  }finally{$('refreshBtn').textContent='↻'}
 }
 function distanceKm(a,b){const rad=x=>x*Math.PI/180;const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
-function vehicleColor(v){return !Number.isFinite(v.speed)?'#ff873d':v.speed<20?'#ffc45c':'#49d69a'}
+function vehicleColor(v){return !Number.isFinite(v.speed)?'#F26CA7':v.speed<20?'#ffc45c':'#49d69a'}
 function renderMarkers(){
  markers.clearLayers();
  filtered.forEach(v=>{
   const color=vehicleColor(v);
-  const icon=L.divIcon({className:'',html:'<div class="busicon" style="background:'+color+'">'+escapeHtml(v.line)+'</div>',iconSize:null,iconAnchor:[20,14]});
+  const lineClass=v.line.length>5?'busicon long':'busicon';
+  const icon=L.divIcon({className:'',html:'<div class="'+lineClass+'" style="background:'+color+'">'+escapeHtml(v.line)+'</div>',iconSize:null,iconAnchor:[20,14]});
   const systemLabel=v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO');
   const popup='<b>Linha '+escapeHtml(v.line)+'</b><br>Veículo '+escapeHtml(v.id)+'<br>Sistema: '+systemLabel+'<br>Velocidade: '+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'<br>Atualização: '+escapeHtml(dateFmt(v.time));
   const marker=L.marker([v.lat,v.lon],{icon}).bindPopup(popup);
