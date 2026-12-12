@@ -364,10 +364,11 @@ function parseRows(rows){
   const lon=number(first(r,['longitude','LONGITUDE','lon','lng']));
   const id=String(first(r,['id_veiculo','ID_VEICULO','idVeiculo','vehicle_id','ordem','ORDEM','id','ID'])??'');
   const line=String(first(r,['servico','SERVICO','linha','LINHA','route_short_name','line'])??'');
-  return {id,line,lat,lon,speed:number(first(r,['velocidade','VELOCIDADE','speed'])),time:first(r,['datetime','DATETIME','datahora','DATAHORA','timestamp_gps','timestamp','dataHora']),mode:String(first(r,['modo','MODO'])??'onibus').toLowerCase(),system:String(first(r,['sistema','SISTEMA'])??'sppo').toLowerCase()};
+  return {id,line,lat,lon,speed:number(first(r,['velocidade','VELOCIDADE','speed'])),time:first(r,['datetime','DATETIME','datahora','DATAHORA','timestamp_gps','timestamp','dataHora']),direction:first(r,['sentido','SENTIDO','direction','DIRECTION']),routeId:first(r,['route_id','ROUTE_ID']),tripId:first(r,['trip_id','TRIP_ID']),shapeId:first(r,['shape_id','SHAPE_ID']),bearing:number(first(r,['direcao','DIRECAO','bearing','BEARING'])),mode:String(first(r,['modo','MODO'])??'onibus').toLowerCase(),system:String(first(r,['sistema','SISTEMA'])??'sppo').toLowerCase()};
  }).filter(v=>v.id&&v.line&&Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&Math.abs(v.lat)<=90&&Math.abs(v.lon)<=180);
 }
 function dateFmt(v){if(!v)return 'Horário não informado';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function directionLabel(value){const v=String(value??'').trim().toUpperCase();if(['I','IDA','OUTBOUND'].includes(v))return 'Ida';if(['V','VOLTA','INBOUND'].includes(v))return 'Volta';if(['C','CIRCULAR'].includes(v))return 'Circular';return '';}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initMap(){
  map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([-22.9068,-43.1729],11);
@@ -415,11 +416,13 @@ function renderMarkers(){
   const systemLabel=v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO');
   const speedValue=Number.isFinite(v.speed)?Math.round(v.speed):'—';
   const updatedValue=escapeHtml(dateFmt(v.time));
+  const direction=directionLabel(v.direction);
+  const directionMarkup=direction?'<div class="rota-card-foot"><span>Sentido da viagem</span><strong>'+escapeHtml(direction)+'</strong></div>':'';
   const popup='<article class="rota-bus-card">'+
    '<div class="rota-card-top"><span class="rota-card-kicker">DETALHES DO VEÍCULO</span><span class="rota-card-live"><i></i> GPS</span></div>'+
    '<div class="rota-card-main"><div class="rota-card-line">'+escapeHtml(v.line)+'</div><div class="rota-card-vehicle"><span class="rota-card-label">VEÍCULO</span><strong>'+escapeHtml(v.id)+'</strong><span class="rota-card-system">'+systemLabel+'</span></div></div>'+
    '<div class="rota-card-details"><div class="rota-card-detail speed"><span>VELOCIDADE</span><strong>'+speedValue+' <small>km/h</small></strong></div><div class="rota-card-detail"><span>ATUALIZADO ÀS</span><strong>'+updatedValue+'</strong></div></div>'+
-   '<div class="rota-card-foot"><span>Posição informada pelo GPS</span><strong>ROTA</strong></div>'+
+   (directionMarkup||'<div class="rota-card-foot"><span>Posição informada pelo GPS</span><strong>ROTA</strong></div>')+
   '</article>';
   const marker=L.marker([v.lat,v.lon],{icon}).bindPopup(popup,{maxWidth:280,closeButton:true});
   marker.on('click',()=>{selectedVehicle=v.id;highlightSelected()});
