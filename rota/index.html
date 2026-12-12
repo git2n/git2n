@@ -70,6 +70,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .stat-note{margin-left:5px;color:var(--green);font-size:9px;font-weight:700}
 .sheet-grabber{display:none}
 .sheet-tabs{display:flex;gap:6px;padding:0 16px 12px;border-bottom:1px solid var(--line)}.sheet-tabs.disabled{opacity:.42;pointer-events:none}
+.saved-favorites{padding:12px 16px 2px}
+.saved-favorites:empty{display:none}
+.saved-favorites-title{display:block;margin:0 0 8px;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.7px}
+.saved-favorite-list{display:flex;gap:7px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}
+.saved-favorite-list::-webkit-scrollbar{display:none}
+.saved-favorite-chip{flex:none;display:flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #75465d;border-radius:999px;background:#30202a;color:#FF9BC4;font-size:11px;font-weight:800}
+.saved-favorite-chip:active{background:#75465d}
+.saved-favorite-chip .remove{color:#c5a4b3;font-size:13px;line-height:1}
+
 .tab{flex:1;min-width:0;border:1px solid transparent;border-radius:10px;background:var(--surface-2);padding:10px 7px;color:var(--muted);font-size:11px;font-weight:700}
 .tab.active{background:#35202b;border-color:#914765;color:var(--orange-2)}
 .tab-count{display:inline-block;margin-left:4px;opacity:.8;font-size:10px}
@@ -183,6 +192,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
    <button class="tab" id="favBtn" data-mode="fav" type="button">★ Favoritos</button>
    <button class="tab" id="linesBtn" data-mode="lines" type="button">Linhas</button>
   </nav>
+  <div class="saved-favorites" id="savedFavorites" aria-label="Linhas favoritas"></div>
   <div class="list-heading"><strong id="listTitle">VEÍCULOS EM CIRCULAÇÃO</strong><span id="listCount">—</span></div>
   <div class="bus-list" id="busList" aria-live="polite"><div class="empty-state">Conectando à fonte de dados…</div></div>
   <div class="sheet-footer"><strong>Dados públicos da SMTR.</strong> Posições GPS sujeitas à disponibilidade da fonte. O ROTA não fornece previsão oficial de chegada.</div>
@@ -212,7 +222,20 @@ let map,markers,vehicles=[],filtered=[],favorites=readFavorites(),mode='all',use
 let deferredInstallPrompt=null;
 const vehicleCache=new Map();
 const $=id=>document.getElementById(id);
-function readFavorites(){try{return JSON.parse(localStorage.getItem('rota-favs')||'[]')}catch{return []}}
+function readFavorites(){try{const saved=JSON.parse(localStorage.getItem('rota-favs')||'[]');return Array.isArray(saved)?[...new Set(saved.map(String).filter(Boolean))]:[]}catch{return []}}
+function saveFavorites(){try{localStorage.setItem('rota-favs',JSON.stringify(favorites));return true}catch{return false}}
+function renderSavedFavorites(){
+ const host=$('savedFavorites');if(!host)return;
+ if(!favorites.length){host.innerHTML='';return}
+ host.innerHTML='<span class="saved-favorites-title">SUAS LINHAS FAVORITAS</span><div class="saved-favorite-list">'+favorites.map(line=>'<button class="saved-favorite-chip" type="button" data-line="'+escapeHtml(line)+'" aria-label="Buscar linha '+escapeHtml(line)+'">★ '+escapeHtml(line)+'</button>').join('')+'</div>';
+ host.querySelectorAll('.saved-favorite-chip').forEach(button=>button.addEventListener('click',()=>{
+  const line=button.dataset.line;$('lineSearch').value=line;hasSearched=true;mode='all';
+  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode==='all'));
+  $('busList').innerHTML='<div class="empty-state">Buscando a linha '+escapeHtml(line)+'…</div>';
+  render();loadData();
+  if(window.innerWidth<=760){$('sheet').classList.add('expanded');$('sheet').classList.remove('collapsed')}
+ }));
+}
 function number(v){if(v===null||v===undefined||v==='')return NaN;const n=Number(String(v).trim().replace(',','.'));return Number.isFinite(n)?n:NaN}
 function first(obj,keys){for(const k of keys){if(obj?.[k]!==undefined&&obj?.[k]!==null&&obj?.[k]!=='')return obj[k]}return undefined}
 function timeValue(v){if(!v)return 0;const d=new Date(v);return Number.isNaN(d.getTime())?0:d.getTime()}
@@ -286,6 +309,7 @@ function setMode(next){
  render();
 }
 function render(){
+ renderSavedFavorites();
  const tabs=document.querySelector('.sheet-tabs');if(tabs)tabs.classList.toggle('disabled',!hasSearched);
  const q=$('lineSearch').value.trim().toLowerCase();
  let result=hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&(v.line.toLowerCase().includes(q)||v.id.toLowerCase().includes(q))):[];
@@ -317,7 +341,7 @@ function render(){
  list.querySelectorAll('.favorite-btn').forEach(el=>el.addEventListener('click',e=>{
   e.stopPropagation();const line=el.dataset.line;
   favorites=favorites.includes(line)?favorites.filter(x=>x!==line):[...favorites,line];
-  try{localStorage.setItem('rota-favs',JSON.stringify(favorites))}catch{}
+  saveFavorites();
   render();
  }));
 }
