@@ -39,8 +39,30 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 #map{position:absolute;inset:0;width:100%;height:100%;background:#252930}
 .leaflet-container{background:#252930;font-family:'DM Sans',sans-serif}
 .leaflet-tile-pane{filter:brightness(.76) invert(1) hue-rotate(180deg) saturate(.58) contrast(.94)}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#191b20;color:var(--text);border:1px solid #3b404a;box-shadow:0 8px 28px #0008}
-.leaflet-popup-content{font:12px/1.6 'DM Sans',sans-serif;margin:12px 14px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#191b20;color:var(--text);border:1px solid #3b404a;box-shadow:0 12px 34px #000a}
+.leaflet-popup-content-wrapper{border-radius:18px;overflow:hidden;padding:0}
+.leaflet-popup-content{font:12px/1.4 'DM Sans',sans-serif;margin:0!important;width:248px!important}
+.leaflet-popup-close-button{z-index:2;color:#aeb3bd!important;font:22px/30px Tahoma!important;width:34px!important;height:34px!important;padding:0 7px 0 0!important}
+.rota-bus-card{position:relative;overflow:hidden;padding:15px 16px 13px;background:linear-gradient(145deg,#24212a 0%,#191b20 70%)}
+.rota-bus-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#F26CA7}
+.rota-card-top{display:flex;align-items:center;justify-content:space-between;padding-right:22px;margin-bottom:12px}
+.rota-card-kicker{color:#b9aab3;font-size:9px;font-weight:800;letter-spacing:1.15px}
+.rota-card-live{display:inline-flex;align-items:center;gap:5px;color:#ff9bc4;font-size:9px;font-weight:800;letter-spacing:.45px}
+.rota-card-live i{width:6px;height:6px;border-radius:50%;background:#49d69a;box-shadow:0 0 9px #49d69a88}
+.rota-card-main{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+.rota-card-line{display:flex;align-items:center;justify-content:center;min-width:76px;min-height:58px;padding:7px 10px;border-radius:13px;background:#F26CA7;color:#21151c;font:800 25px/1 Manrope;letter-spacing:-1px;box-shadow:0 5px 16px #f26ca733}
+.rota-card-vehicle{min-width:0;display:flex;flex-direction:column;gap:4px}
+.rota-card-label{color:#969ba6;font-size:8px;font-weight:800;letter-spacing:.8px}
+.rota-card-vehicle strong{overflow-wrap:anywhere;color:#fff;font:800 15px/1.2 Manrope}
+.rota-card-system{align-self:flex-start;padding:4px 7px;border:1px solid #4b3a46;border-radius:999px;background:#30232c;color:#ffabd0;font-size:9px;font-weight:800}
+.rota-card-details{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rota-card-detail{min-width:0;padding:9px 10px;border:1px solid #35333c;border-radius:11px;background:#202128}
+.rota-card-detail span{display:block;margin-bottom:5px;color:#9ba1ad;font-size:8px;font-weight:800;letter-spacing:.6px}
+.rota-card-detail strong{display:block;overflow:hidden;color:#f5f6f8;font:700 12px/1.2 Manrope;text-overflow:ellipsis;white-space:nowrap}
+.rota-card-detail.speed strong{color:#ff9bc4;font-size:18px}
+.rota-card-detail.speed strong small{font:600 10px 'DM Sans',sans-serif;color:#c5cad2}
+.rota-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;color:#858b96;font-size:9px}
+.rota-card-foot strong{color:#c5cad2;font-weight:700}
 .leaflet-control-zoom{border:1px solid var(--line)!important;box-shadow:0 4px 18px #0005!important}
 .leaflet-control-zoom a{background:#191b20!important;color:var(--text)!important;border-color:var(--line)!important}
 .search-card{position:absolute;z-index:700;top:16px;left:18px;right:18px;max-width:620px;display:flex;align-items:center;gap:9px;padding:9px;background:rgba(21,23,28,.94);border:1px solid #414650;border-radius:16px;box-shadow:0 8px 30px #0005;backdrop-filter:blur(16px)}
@@ -294,8 +316,15 @@ function renderMarkers(){
   const lineClass=v.line.length>5?'busicon long':'busicon';
   const icon=L.divIcon({className:'',html:'<div class="'+lineClass+'" style="background:'+color+'">'+escapeHtml(v.line)+'</div>',iconSize:null,iconAnchor:[20,14]});
   const systemLabel=v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO');
-  const popup='<b>Linha '+escapeHtml(v.line)+'</b><br>Veículo '+escapeHtml(v.id)+'<br>Sistema: '+systemLabel+'<br>Velocidade: '+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'<br>Atualização: '+escapeHtml(dateFmt(v.time));
-  const marker=L.marker([v.lat,v.lon],{icon}).bindPopup(popup);
+  const speedValue=Number.isFinite(v.speed)?Math.round(v.speed):'—';
+  const updatedValue=escapeHtml(dateFmt(v.time));
+  const popup='<article class="rota-bus-card">'+
+   '<div class="rota-card-top"><span class="rota-card-kicker">DETALHES DO VEÍCULO</span><span class="rota-card-live"><i></i> GPS</span></div>'+
+   '<div class="rota-card-main"><div class="rota-card-line">'+escapeHtml(v.line)+'</div><div class="rota-card-vehicle"><span class="rota-card-label">VEÍCULO</span><strong>'+escapeHtml(v.id)+'</strong><span class="rota-card-system">'+systemLabel+'</span></div></div>'+
+   '<div class="rota-card-details"><div class="rota-card-detail speed"><span>VELOCIDADE</span><strong>'+speedValue+' <small>km/h</small></strong></div><div class="rota-card-detail"><span>ATUALIZADO ÀS</span><strong>'+updatedValue+'</strong></div></div>'+
+   '<div class="rota-card-foot"><span>Posição informada pelo GPS</span><strong>ROTA</strong></div>'+
+  '</article>';
+  const marker=L.marker([v.lat,v.lon],{icon}).bindPopup(popup,{maxWidth:280,closeButton:true});
   marker.on('click',()=>{selectedVehicle=v.id;highlightSelected()});
   markers.addLayer(marker);
  });
