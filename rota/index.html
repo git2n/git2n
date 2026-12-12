@@ -430,6 +430,7 @@ function renderMarkers(){
 function highlightSelected(){document.querySelectorAll('.bus-row').forEach(el=>el.classList.toggle('selected',el.dataset.id===selectedVehicle))}
 function setMode(next){
  mode=next;
+ if(next==='near')hasSearched=true;
  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode===next));
  if(next==='near'){
   if(!userCoords){locate(true);return}
@@ -439,7 +440,7 @@ function setMode(next){
 }
 function render(){
  renderSavedFavorites();
- const tabs=document.querySelector('.sheet-tabs');if(tabs)tabs.classList.toggle('disabled',!hasSearched);
+ const tabs=document.querySelector('.sheet-tabs');if(tabs)tabs.classList.remove('disabled');
  const q=$('lineSearch').value.trim().toLowerCase();
  let result=mode==='near'&&userCoords
   ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&distanceKm(userCoords,v)<=5)
