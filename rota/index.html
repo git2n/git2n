@@ -93,6 +93,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .sheet-grabber{display:none}
 .sheet-tabs{display:flex;gap:6px;padding:0 16px 12px;border-bottom:1px solid var(--line)}.sheet-tabs.disabled{opacity:.42;pointer-events:none}
 .saved-favorites{padding:12px 16px 2px}
+.saved-favorites-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.favorite-alert-toggle{flex:none;border:1px solid var(--line);border-radius:999px;background:#24262D;color:var(--muted);padding:7px 10px;font:700 10px Manrope}
+.favorite-alert-toggle.active{border-color:#F26CA7;background:#402638;color:#FF9BC4}
+.favorite-alert-status{display:block;margin:5px 0 8px;color:var(--muted);font-size:10px;line-height:1.4}
+
 .saved-favorites:empty{display:none}
 .saved-favorites-title{display:block;margin:0 0 8px;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.7px}
 .saved-favorite-list{display:flex;gap:7px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}
@@ -242,6 +247,12 @@ const API_PATH='/api/sppo';
 const STALE_AFTER_MS=5*60*1000;
 let map,markers,vehicles=[],filtered=[],favorites=readFavorites(),mode='all',userMarker=null,userCoords=null,hasSearched=false,selectedVehicle=null;
 let deferredInstallPrompt=null;
+let favoriteAlertsEnabled=localStorage.getItem('rota-favorite-alerts')==='1';
+let locationWatchId=null;
+let lastFavoriteAlerts={};
+try{lastFavoriteAlerts=JSON.parse(localStorage.getItem('rota-favorite-alerts-last')||'{}')||{}}catch{lastFavoriteAlerts={}}
+const FAVORITE_ALERT_RADIUS_KM=0.5;
+const FAVORITE_ALERT_COOLDOWN_MS=10*60*1000;
 const vehicleCache=new Map();
 const $=id=>document.getElementById(id);
 function readFavorites(){try{const saved=JSON.parse(localStorage.getItem('rota-favs')||'[]');return Array.isArray(saved)?[...new Set(saved.map(String).filter(Boolean))]:[]}catch{return []}}
@@ -249,14 +260,93 @@ function saveFavorites(){try{localStorage.setItem('rota-favs',JSON.stringify(fav
 function renderSavedFavorites(){
  const host=$('savedFavorites');if(!host)return;
  if(!favorites.length){host.innerHTML='';return}
- host.innerHTML='<span class="saved-favorites-title">SUAS LINHAS FAVORITAS</span><div class="saved-favorite-list">'+favorites.map(line=>'<button class="saved-favorite-chip" type="button" data-line="'+escapeHtml(line)+'" aria-label="Buscar linha '+escapeHtml(line)+'">★ '+escapeHtml(line)+'</button>').join('')+'</div>';
- host.querySelectorAll('.saved-favorite-chip').forEach(button=>button.addEventListener('click',()=>{
-  const line=button.dataset.line;$('lineSearch').value=line;hasSearched=true;mode='all';
-  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode==='all'));
+ host.innerHTML='<div class="saved-favorites-head"><span class="saved-favorites-title">SUAS LINHAS FAVORITAS</span><button class="favorite-alert-toggle '+(favoriteAlertsEnabled?'active':'')+'" id="favoriteAlertToggle" type="button">'+(favoriteAlertsEnabled?'● Alertas ativados':'◎ Avisar quando estiver perto')+'</button></div>'+
+  '<span class="favorite-alert-status">'+(favoriteAlertsEnabled?'Avisaremos quando uma linha favorita estiver a até 500 m de você.':'Alertas opcionais: receba um aviso quando um ônibus favorito estiver a até 500 m.')+'</span>'+
+  '<div class="saved-favorite-list">'+favorites.map(line=>'<button class="saved-favorite-chip" type="button" data-line="'+escapeHtml(line)+'" aria-label="Buscar linha '+escapeHtml(line)+'">★ '+escapeHtml(line)+'</button>').join('')+'</div>';
+ host.querySelectorAll('.saved-favorite-chip').forEach(button=>button.addEventListener('click',e=>{
+  e.preventDefault();e.stopPropagation();
+  const line=button.dataset.line;
+  $('lineSearch').value=line;hasSearched=true;
+  // Preserve the currently selected tab: favorite shortcuts work from every view.
+  const activeMode=document.querySelector('.tab.active')?.dataset.mode||mode||'all';
+  mode=activeMode;
   $('busList').innerHTML='<div class="empty-state">Buscando a linha '+escapeHtml(line)+'…</div>';
   render();loadData();
   if(window.innerWidth<=760){$('sheet').classList.add('expanded');$('sheet').classList.remove('collapsed')}
  }));
+ const toggle=$('favoriteAlertToggle');
+ if(toggle)toggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleFavoriteAlerts()});
+}
+function saveFavoriteAlertState(){try{localStorage.setItem('rota-favorite-alerts',favoriteAlertsEnabled?'1':'0')}catch{}}
+function saveFavoriteAlertCooldowns(){try{localStorage.setItem('rota-favorite-alerts-last',JSON.stringify(lastFavoriteAlerts))}catch{}}
+function updateUserLocation(position){
+ userCoords={lat:position.coords.latitude,lon:position.coords.longitude};
+ if(userMarker)map.removeLayer(userMarker);
+ userMarker=L.marker([userCoords.lat,userCoords.lon],{icon:L.divIcon({className:'',html:'<div class="user-location"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).bindPopup('Você está aqui');
+ userMarker.addTo(map);
+ checkFavoriteProximityAlerts();
+}
+function stopFavoriteLocationWatch(){
+ if(locationWatchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(locationWatchId);
+ locationWatchId=null;
+}
+function startFavoriteLocationWatch(){
+ if(!navigator.geolocation){favoriteAlertsEnabled=false;saveFavoriteAlertState();renderSavedFavorites();alert('Este navegador não oferece acesso à localização.');return false}
+ stopFavoriteLocationWatch();
+ locationWatchId=navigator.geolocation.watchPosition(updateUserLocation,err=>{
+  console.warn('Localização para alertas indisponível:',err);
+  if(err.code===1){favoriteAlertsEnabled=false;saveFavoriteAlertState();stopFavoriteLocationWatch();renderSavedFavorites()}
+ },{enableHighAccuracy:false,maximumAge:30000,timeout:20000});
+ return true;
+}
+async function toggleFavoriteAlerts(){
+ if(favoriteAlertsEnabled){
+  favoriteAlertsEnabled=false;saveFavoriteAlertState();stopFavoriteLocationWatch();renderSavedFavorites();return;
+ }
+ if(!favorites.length){alert('Adicione pelo menos uma linha aos favoritos antes de ativar os alertas.');return}
+ if(!('Notification'in window)){alert('Este navegador não oferece notificações. Você pode continuar usando os favoritos normalmente.');return}
+ if(!navigator.geolocation){alert('Este navegador não oferece acesso à localização.');return}
+ let permission=Notification.permission;
+ if(permission!=='granted'){
+  try{permission=await Notification.requestPermission()}catch{permission='denied'}
+ }
+ if(permission!=='granted'){alert('Para receber alertas, permita as notificações do ROTA nas configurações do navegador.');return}
+ favoriteAlertsEnabled=true;saveFavoriteAlertState();renderSavedFavorites();
+ startFavoriteLocationWatch();loadData();
+}
+function notifyFavoriteBus(line,vehicle,distance){
+ const title='Linha '+line+' perto de você';
+ const body='Veículo '+vehicle.id+' a '+Math.round(distance*1000)+' m · '+(Number.isFinite(vehicle.speed)?Math.round(vehicle.speed)+' km/h':'velocidade indisponível');
+ const options={body,icon:'/icon.svg',badge:'/icon.svg',tag:'rota-favorite-'+line,renotify:false,data:{line}};
+ if(navigator.serviceWorker?.ready){
+  navigator.serviceWorker.ready.then(reg=>reg.showNotification(title,options)).catch(()=>{try{new Notification(title,{body,icon:'/icon.svg',tag:'rota-favorite-'+line})}catch{}});
+ }else{try{new Notification(title,{body,icon:'/icon.svg',tag:'rota-favorite-'+line})}catch{}}
+}
+function checkFavoriteProximityAlerts(){
+ if(!favoriteAlertsEnabled||!userCoords||!favorites.length||!vehicles.length)return;
+ const now=Date.now();const nearestByLine=new Map();
+ for(const vehicle of vehicles){
+  if(!favorites.includes(vehicle.line)||!Number.isFinite(vehicle.lat)||!Number.isFinite(vehicle.lon))continue;
+  const distance=distanceKm(userCoords,vehicle);
+  if(distance>FAVORITE_ALERT_RADIUS_KM)continue;
+  const current=nearestByLine.get(vehicle.line);
+  if(!current||distance<current.distance)nearestByLine.set(vehicle.line,{vehicle,distance});
+ }
+ let changed=false;
+ for(const [line,item] of nearestByLine){
+  const last=Number(lastFavoriteAlerts[line]||0);
+  if(now-last<FAVORITE_ALERT_COOLDOWN_MS)continue;
+  notifyFavoriteBus(line,item.vehicle,item.distance);
+  lastFavoriteAlerts[line]=now;changed=true;
+ }
+ if(changed)saveFavoriteAlertCooldowns();
+}
+function initializeFavoriteAlerts(){
+ if(!favoriteAlertsEnabled)return;
+ if(!('Notification'in window)||Notification.permission!=='granted'||!navigator.geolocation){
+  favoriteAlertsEnabled=false;saveFavoriteAlertState();return;
+ }
+ startFavoriteLocationWatch();
 }
 function number(v){if(v===null||v===undefined||v==='')return NaN;const n=Number(String(v).trim().replace(',','.'));return Number.isFinite(n)?n:NaN}
 function first(obj,keys){for(const k of keys){if(obj?.[k]!==undefined&&obj?.[k]!==null&&obj?.[k]!=='')return obj[k]}return undefined}
@@ -296,6 +386,7 @@ async function loadData(){
   const incoming=parseRows(payload.data);
   if(payload.data.length&&!incoming.length)throw new Error('Os campos de posição retornados não foram reconhecidos.');
   mergeIncoming(incoming);
+  checkFavoriteProximityAlerts();
   if(incoming.length){$('connection').textContent=payload.partial?'DADOS PARCIAIS':'AO VIVO';$('statusDot').style.color=payload.partial?'var(--yellow)':'var(--green)'}
   else if(vehicles.length){$('connection').textContent='SEM NOVOS SINAIS';$('statusDot').style.color='var(--yellow)'}
   else{$('connection').textContent='SEM POSIÇÕES';$('statusDot').style.color='var(--yellow)'}
@@ -423,7 +514,8 @@ function setupServiceWorker(){if('serviceWorker'in navigator){window.addEventLis
 initMap();
 setupInstall();
 setupServiceWorker();
-setInterval(()=>{if(hasSearched&&$('lineSearch').value.trim())loadData()},60000);
+initializeFavoriteAlerts();
+setInterval(()=>{if((hasSearched&&$('lineSearch').value.trim())||favoriteAlertsEnabled)loadData()},60000);
 window.addEventListener('resize',()=>map.invalidateSize());
 </script>
 </body>
