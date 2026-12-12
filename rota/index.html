@@ -497,7 +497,7 @@ function render(){
  list.querySelectorAll('.bus-row').forEach(el=>el.addEventListener('click',e=>{
   if(e.target.closest('.favorite-btn'))return;
   const v=result.find(x=>x.id===el.dataset.id);if(!v)return;
-  selectedVehicle=v.id;showRouteForVehicle(v);map.setView([v.lat,v.lon],16,{animate:true});
+  selectedVehicle=v.id;showRouteForVehicle(v);if(String(v.line).trim()!=='554')map.setView([v.lat,v.lon],16,{animate:true});
   markers.eachLayer(m=>{const p=m.getLatLng();if(Math.abs(p.lat-v.lat)<0.000001&&Math.abs(p.lng-v.lon)<0.000001)m.openPopup()});
   highlightSelected();
   if(window.innerWidth<=760){$('sheet').classList.add('collapsed');$('sheet').classList.remove('expanded')}
