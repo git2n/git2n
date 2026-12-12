@@ -431,18 +431,23 @@ function highlightSelected(){document.querySelectorAll('.bus-row').forEach(el=>e
 function setMode(next){
  mode=next;
  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode===next));
- if(next==='near'&&!userCoords){locate(true);return}
+ if(next==='near'){
+  if(!userCoords){locate(true);return}
+  render();loadData();return;
+ }
  render();
 }
 function render(){
  renderSavedFavorites();
  const tabs=document.querySelector('.sheet-tabs');if(tabs)tabs.classList.toggle('disabled',!hasSearched);
  const q=$('lineSearch').value.trim().toLowerCase();
- let result=hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&(v.line.toLowerCase().includes(q)||v.id.toLowerCase().includes(q))):[];
+ let result=mode==='near'&&userCoords
+  ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&distanceKm(userCoords,v)<=5)
+  :hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&(v.line.toLowerCase().includes(q)||v.id.toLowerCase().includes(q))):[];
  if(mode==='near'&&userCoords)result.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b));
  filtered=result;
- $('total').textContent=hasSearched?result.length.toLocaleString('pt-BR'):'—';
- $('lines').textContent=hasSearched?new Set(result.map(v=>v.line)).size.toLocaleString('pt-BR'):'—';
+ $('total').textContent=(hasSearched||mode==='near')?result.length.toLocaleString('pt-BR'):'—';
+ $('lines').textContent=(hasSearched||mode==='near')?new Set(result.map(v=>v.line)).size.toLocaleString('pt-BR'):'—';
  $('listCount').textContent=result.length.toLocaleString('pt-BR')+' veículos';
  $('listTitle').textContent=!hasSearched?'BUSQUE UMA LINHA OU VEÍCULO':mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='lines'?'LINHAS ENCONTRADAS':'RESULTADOS DA BUSCA';
  renderMarkers();
@@ -478,8 +483,14 @@ function locate(nearMode){
   setUserMapPosition({lat:p.coords.latitude,lon:p.coords.longitude});
   map.fitBounds(userRadiusCircle.getBounds(),{padding:[36,36],maxZoom:14,animate:true});
   $('locBtn').textContent='◎';
-  if(nearMode){mode='near';document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode==='near'))}
+  if(nearMode){
+   mode='near';hasSearched=true;
+   document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode==='near'));
+   const nearbyBounds=L.circle([userCoords.lat,userCoords.lon],{radius:5000}).getBounds();
+   map.fitBounds(nearbyBounds,{padding:[30,30],maxZoom:13,animate:true});
+  }
   render();
+  if(nearMode)loadData();
  },err=>{
   $('locBtn').textContent='◎';
   const message=err.code===1?'Permita o acesso à localização nas configurações do navegador.':'Não foi possível obter sua localização. Verifique o GPS e tente novamente.';
@@ -519,7 +530,7 @@ initMap();
 setupInstall();
 setupServiceWorker();
 initializeFavoriteAlerts();
-setInterval(()=>{if((hasSearched&&$('lineSearch').value.trim())||favoriteAlertsEnabled)loadData()},60000);
+setInterval(()=>{if((hasSearched&&$('lineSearch').value.trim())||favoriteAlertsEnabled||mode==='near')loadData()},60000);
 window.addEventListener('resize',()=>map.invalidateSize());
 </script>
 </body>
