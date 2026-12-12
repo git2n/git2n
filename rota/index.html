@@ -107,7 +107,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .saved-favorite-chip:active{background:#75465d}
 .saved-favorite-chip .remove{color:#c5a4b3;font-size:13px;line-height:1}
 
-.tab{flex:1;min-width:0;border:1px solid transparent;border-radius:10px;background:var(--surface-2);padding:10px 7px;color:var(--muted);font-size:11px;font-weight:700}
+.tab{flex:1;min-width:0;border:1px solid transparent;border-radius:10px;background:var(--surface-2);padding:10px 7px;color:var(--muted);font-size:11px;font-weight:700}.tab.plan-tab{flex:1.15}
 .tab.active{background:#35202b;border-color:#914765;color:var(--orange-2)}
 .tab-count{display:inline-block;margin-left:4px;opacity:.8;font-size:10px}
 .list-heading{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 9px}
@@ -128,6 +128,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .line-row strong{font:800 14px Manrope;color:var(--orange-2)}
 .line-row span{font-size:10px;color:var(--muted)}
 .empty-state{padding:24px 14px;text-align:center;color:var(--muted);font-size:11px;line-height:1.6;border:1px dashed #414650;border-radius:13px}
+.planner{display:flex;flex-direction:column;gap:12px;padding:4px 4px 18px}
+.planner-intro{padding:13px;border:1px solid #4b3542;border-radius:13px;background:linear-gradient(145deg,#30212b,#202128)}
+.planner-intro strong{display:block;margin-bottom:5px;font:800 14px Manrope;color:#fff}
+.planner-intro span{display:block;color:#c5cad2;font-size:10px;line-height:1.5}
+.planner-field{display:flex;flex-direction:column;gap:6px}
+.planner-field label{color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.7px}
+.planner-field input{width:100%;min-height:46px;padding:12px;border:1px solid #3c414c;border-radius:11px;background:#20232a;color:var(--text);font-size:12px}
+.planner-field input::placeholder{color:#777f8c}
+.planner-origin-actions{display:flex;align-items:center;justify-content:flex-end}
+.planner-location{border:0;background:transparent;color:var(--orange-2);font-size:10px;font-weight:700;padding:5px 0}
+.planner-submit{width:100%;min-height:46px;border:0;border-radius:12px;background:var(--orange);color:#21151c;font-size:12px;font-weight:800}
+.planner-note{color:var(--muted);font-size:9px;line-height:1.5;text-align:center}
 .sheet-footer{margin-top:auto;padding:10px 16px max(10px,var(--safe-bottom));border-top:1px solid var(--line);color:#747b87;font-size:9px;line-height:1.5}
 .sheet-footer strong{color:#d6a0b9}
 .mobile-only{display:none}
@@ -218,7 +230,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
    <button class="tab active" id="allBtn" data-mode="all" type="button">No mapa</button>
    <button class="tab" id="nearBtn" data-mode="near" type="button">Perto de mim</button>
    <button class="tab" id="favBtn" data-mode="fav" type="button">★ Favoritos</button>
-   <button class="tab" id="linesBtn" data-mode="lines" type="button">Linhas</button>
+   <button class="tab" id="linesBtn" data-mode="lines" type="button">Linhas</button>\n  <button class="tab plan-tab" id="planBtn" data-mode="plan" type="button">↗ Traçar rota</button>
   </nav>
   <div class="saved-favorites" id="savedFavorites" aria-label="Linhas favoritas"></div>
   <div class="list-heading"><strong id="listTitle">VEÍCULOS EM CIRCULAÇÃO</strong><span id="listCount">—</span></div>
@@ -518,6 +530,33 @@ function render(){
   saveFavorites();
   render();
  }));
+}
+function renderPlanner(){
+ const list=$('busList');
+ list.innerHTML='<div class="planner">'+
+  '<div class="planner-intro"><strong>Como chegar ao seu destino?</strong><span>Informe de onde você sai e para onde quer ir. Vamos consultar as opções de transporte público disponíveis.</span></div>'+
+  '<form id="plannerForm">'+
+   '<div class="planner-field"><label for="plannerOrigin">PONTO DE PARTIDA</label><input id="plannerOrigin" type="text" autocomplete="street-address" placeholder="Ex.: Copacabana, Rio de Janeiro" required><div class="planner-origin-actions"><button class="planner-location" id="plannerUseLocation" type="button">◎ Usar minha localização</button></div></div>'+
+   '<div class="planner-field"><label for="plannerDestination">DESTINO</label><input id="plannerDestination" type="text" autocomplete="street-address" placeholder="Ex.: Maracanã, Rio de Janeiro" required></div>'+
+   '<button class="planner-submit" type="submit">Encontrar ônibus e trajetos</button>'+
+  '</form>'+
+  '<div class="planner-note">Na primeira versão, as opções de transporte público serão abertas no Google Maps. O planejador próprio do ROTA, com dados GTFS e alternativas de baldeação, será a próxima etapa.</div>'+
+ '</div>';
+ $('plannerUseLocation').addEventListener('click',()=>{
+  const button=$('plannerUseLocation');button.textContent='Obtendo localização…';
+  if(!navigator.geolocation){button.textContent='Localização indisponível';return}
+  navigator.geolocation.getCurrentPosition(position=>{
+   $('plannerOrigin').value=position.coords.latitude.toFixed(6)+','+position.coords.longitude.toFixed(6);
+   button.textContent='✓ Localização definida';
+  },()=>{button.textContent='Não foi possível obter localização';},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+ });
+ $('plannerForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const origin=$('plannerOrigin').value.trim(),destination=$('plannerDestination').value.trim();
+  if(!origin||!destination)return;
+  const url='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(origin)+'&destination='+encodeURIComponent(destination)+'&travelmode=transit';
+  window.open(url,'_blank','noopener,noreferrer');
+ });
 }
 function locate(nearMode){
  if(!navigator.geolocation){alert('A localização não está disponível neste navegador.');return}
