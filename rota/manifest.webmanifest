@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "ROTA — Mobilidade do Rio",
+  "short_name": "ROTA",
+  "description": "Acompanhe ônibus e linhas do Rio de Janeiro em tempo real.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101114",
+  "theme_color": "#111216",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
