@@ -173,8 +173,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
    <h1 class="sheet-title">Encontre seu ônibus.</h1>
    <div class="sheet-subtitle">Acompanhe linhas e veículos circulando pelo Rio.</div>
    <div class="stats">
-    <div class="stat"><span class="stat-label">ÔNIBUS NO MAPA</span><strong class="stat-value" id="total">—</strong><span class="stat-note">● GPS</span></div>
-    <div class="stat"><span class="stat-label">LINHAS ATIVAS</span><strong class="stat-value" id="lines">—</strong></div>
+    <div class="stat"><span class="stat-label">RESULTADOS NO MAPA</span><strong class="stat-value" id="total">—</strong><span class="stat-note">● GPS</span></div>
+    <div class="stat"><span class="stat-label">LINHAS ENCONTRADAS</span><strong class="stat-value" id="lines">—</strong></div>
    </div>
   </section>
   <nav class="sheet-tabs" aria-label="Visualização dos veículos">
@@ -208,7 +208,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 'use strict';
 const API_PATH='/api/sppo';
 const STALE_AFTER_MS=5*60*1000;
-let map,markers,vehicles=[],filtered=[],favorites=readFavorites(),mode='all',userMarker=null,userCoords=null,firstLoad=true,selectedVehicle=null;
+let map,markers,vehicles=[],filtered=[],favorites=readFavorites(),mode='all',userMarker=null,userCoords=null,hasSearched=false,selectedVehicle=null;
 let deferredInstallPrompt=null;
 const vehicleCache=new Map();
 const $=id=>document.getElementById(id);
@@ -243,14 +243,14 @@ function mergeIncoming(incoming){
 async function loadData(){
  $('connection').textContent='ATUALIZANDO';$('statusDot').style.color='var(--yellow)';$('refreshBtn').textContent='…';
  try{
-  const path=firstLoad?API_PATH+'?initial=1':API_PATH;
+  const path=API_PATH;
   const res=await fetch(path,{headers:{'Accept':'application/json'},cache:'no-store'});
   if(!res.ok){let detail='';try{const j=await res.json();detail=j.error||j.detail||''}catch{}throw new Error(detail||'Servidor respondeu HTTP '+res.status)}
   const payload=await res.json();
   if(!payload||!Array.isArray(payload.data))throw new Error(payload?.error||'Formato de resposta inesperado.');
   const incoming=parseRows(payload.data);
   if(payload.data.length&&!incoming.length)throw new Error('Os campos de posição retornados não foram reconhecidos.');
-  mergeIncoming(incoming);firstLoad=false;
+  mergeIncoming(incoming);
   if(incoming.length){$('connection').textContent=payload.partial?'DADOS PARCIAIS':'AO VIVO';$('statusDot').style.color=payload.partial?'var(--yellow)':'var(--green)'}
   else if(vehicles.length){$('connection').textContent='SEM NOVOS SINAIS';$('statusDot').style.color='var(--yellow)'}
   else{$('connection').textContent='SEM POSIÇÕES';$('statusDot').style.color='var(--yellow)'}
@@ -287,13 +287,13 @@ function setMode(next){
 }
 function render(){
  const q=$('lineSearch').value.trim().toLowerCase();
- let result=vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&(!q||v.line.toLowerCase().includes(q)||v.id.toLowerCase().includes(q)));
+ let result=hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&(v.line.toLowerCase().includes(q)||v.id.toLowerCase().includes(q))):[];
  if(mode==='near'&&userCoords)result.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b));
  filtered=result;
- $('total').textContent=vehicles.length.toLocaleString('pt-BR');
- $('lines').textContent=new Set(vehicles.map(v=>v.line)).size.toLocaleString('pt-BR');
+ $('total').textContent=hasSearched?result.length.toLocaleString('pt-BR'):'—';
+ $('lines').textContent=hasSearched?new Set(result.map(v=>v.line)).size.toLocaleString('pt-BR'):'—';
  $('listCount').textContent=result.length.toLocaleString('pt-BR')+' veículos';
- $('listTitle').textContent=mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='lines'?'LINHAS DISPONÍVEIS':'VEÍCULOS EM CIRCULAÇÃO';
+ $('listTitle').textContent=!hasSearched?'BUSQUE UMA LINHA OU VEÍCULO':mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='lines'?'LINHAS ENCONTRADAS':'RESULTADOS DA BUSCA';
  renderMarkers();
  const list=$('busList');
  if(mode==='lines'){
@@ -304,7 +304,7 @@ function render(){
   return;
  }
  const show=result.slice(0,100);
- list.innerHTML=show.length?show.map(v=>'<div class="bus-row '+(selectedVehicle===v.id?'selected':'')+'" data-id="'+escapeHtml(v.id)+'"><div class="line-badge '+(v.line.length>5?'long':'')+'">'+escapeHtml(v.line)+'</div><div class="bus-info"><strong>Veículo '+escapeHtml(v.id)+'</strong><small>'+escapeHtml(dateFmt(v.time))+' · '+(v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO'))+'</small></div><div class="bus-speed">'+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'</div><button class="favorite-btn '+(favorites.includes(v.line)?'active':'')+'" data-line="'+escapeHtml(v.line)+'" type="button" aria-label="Favoritar linha '+escapeHtml(v.line)+'">'+(favorites.includes(v.line)?'★':'☆')+'</button></div>').join(''):'<div class="empty-state">'+(mode==='fav'?'Você ainda não favoritou nenhuma linha. Toque na estrela de um ônibus para guardar sua linha.':mode==='near'?'Não encontramos veículos próximos neste momento.':'Nenhum veículo encontrado para essa busca.')+'</div>';
+ list.innerHTML=!hasSearched?'<div class="empty-state"><strong>Seu mapa começa por aqui.</strong><br>Busque uma linha ou o código de um veículo para mostrar apenas o que você procura.</div>':show.length?show.map(v=>'<div class="bus-row '+(selectedVehicle===v.id?'selected':'')+'" data-id="'+escapeHtml(v.id)+'"><div class="line-badge '+(v.line.length>5?'long':'')+'">'+escapeHtml(v.line)+'</div><div class="bus-info"><strong>Veículo '+escapeHtml(v.id)+'</strong><small>'+escapeHtml(dateFmt(v.time))+' · '+(v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO'))+'</small></div><div class="bus-speed">'+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'</div><button class="favorite-btn '+(favorites.includes(v.line)?'active':'')+'" data-line="'+escapeHtml(v.line)+'" type="button" aria-label="Favoritar linha '+escapeHtml(v.line)+'">'+(favorites.includes(v.line)?'★':'☆')+'</button></div>').join(''):'<div class="empty-state">'+(mode==='fav'?'Você ainda não favoritou nenhuma linha. Toque na estrela de um ônibus para guardar sua linha.':mode==='near'?'Não encontramos veículos próximos neste momento.':'Nenhum veículo encontrado para essa busca.')+'</div>';
  list.querySelectorAll('.bus-row').forEach(el=>el.addEventListener('click',e=>{
   if(e.target.closest('.favorite-btn'))return;
   const v=result.find(x=>x.id===el.dataset.id);if(!v)return;
@@ -351,7 +351,7 @@ $('sheetGrabber').addEventListener('touchend',e=>{
  const delta=e.changedTouches[0].clientY-touchStartY;
  if(Math.abs(delta)>25){const sheet=$('sheet');if(delta<0){sheet.classList.add('expanded');sheet.classList.remove('collapsed')}else{sheet.classList.add('collapsed');sheet.classList.remove('expanded')}setTimeout(()=>map.invalidateSize(),260)}
 },{passive:true});
-$('searchForm').addEventListener('submit',e=>{e.preventDefault();if($('lineSearch').value.trim()){mode='all';document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode==='all'))}render();if(window.innerWidth<=760){$('sheet').classList.add('expanded');$('sheet').classList.remove('collapsed')}});
+$('searchForm').addEventListener('submit',e=>{e.preventDefault();const query=$('lineSearch').value.trim();if(!query){$('lineSearch').focus();return}hasSearched=true;mode='all';document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode==='all'));render();loadData();if(window.innerWidth<=760){$('sheet').classList.add('expanded');$('sheet').classList.remove('collapsed')}});
 $('lineSearch').addEventListener('input',()=>{$('clearSearch').style.display=$('lineSearch').value?'block':'none';render()});
 $('clearSearch').addEventListener('click',()=>{$('lineSearch').value='';$('clearSearch').style.display='none';render();$('lineSearch').focus()});
 document.querySelectorAll('.tab').forEach(el=>el.addEventListener('click',()=>setMode(el.dataset.mode)));
@@ -369,8 +369,7 @@ function setupServiceWorker(){if('serviceWorker'in navigator){window.addEventLis
 initMap();
 setupInstall();
 setupServiceWorker();
-loadData();
-setInterval(loadData,60000);
+setInterval(()=>{if(hasSearched&&$('lineSearch').value.trim())loadData()},60000);
 window.addEventListener('resize',()=>map.invalidateSize());
 </script>
 </body>
