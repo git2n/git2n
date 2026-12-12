@@ -80,6 +80,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .map-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
 .busicon{min-width:34px;max-width:64px;padding:4px 6px;border:2px solid #17191e;border-radius:8px;background:var(--orange);color:#171719;text-align:center;font:800 10px/1.05 Manrope;box-shadow:0 3px 12px #0009;white-space:normal;overflow-wrap:anywhere}.busicon.long{font-size:8px;letter-spacing:-.25px}
 .user-location{width:18px;height:18px;border:3px solid white;border-radius:50%;background:#438cff;box-shadow:0 0 0 7px #438cff33,0 2px 8px #0008}
+.user-radius{stroke:#F26CA7;stroke-width:1.5;stroke-opacity:.58;fill:#F26CA7;fill-opacity:.075;pointer-events:none}
 .sheet{position:relative;z-index:800;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line)}
 .sheet-head{padding:22px 18px 15px}
 .eyebrow{color:var(--orange);font-size:9px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase}
@@ -245,13 +246,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 'use strict';
 const API_PATH='/api/sppo';
 const STALE_AFTER_MS=5*60*1000;
-let map,markers,vehicles=[],filtered=[],favorites=readFavorites(),mode='all',userMarker=null,userCoords=null,hasSearched=false,selectedVehicle=null;
+let map,markers,vehicles=[],filtered=[],favorites=readFavorites(),mode='all',userMarker=null,userRadiusCircle=null,userCoords=null,hasSearched=false,selectedVehicle=null;
 let deferredInstallPrompt=null;
 let favoriteAlertsEnabled=localStorage.getItem('rota-favorite-alerts')==='1';
 let locationWatchId=null;
 let lastFavoriteAlerts={};
 try{lastFavoriteAlerts=JSON.parse(localStorage.getItem('rota-favorite-alerts-last')||'{}')||{}}catch{lastFavoriteAlerts={}}
-const FAVORITE_ALERT_RADIUS_KM=0.5;
+const FAVORITE_ALERT_RADIUS_KM=2;
 const FAVORITE_ALERT_COOLDOWN_MS=10*60*1000;
 const vehicleCache=new Map();
 const $=id=>document.getElementById(id);
@@ -261,7 +262,7 @@ function renderSavedFavorites(){
  const host=$('savedFavorites');if(!host)return;
  if(!favorites.length){host.innerHTML='';return}
  host.innerHTML='<div class="saved-favorites-head"><span class="saved-favorites-title">SUAS LINHAS FAVORITAS</span><button class="favorite-alert-toggle '+(favoriteAlertsEnabled?'active':'')+'" id="favoriteAlertToggle" type="button">'+(favoriteAlertsEnabled?'● Alertas ativados':'◎ Avisar quando estiver perto')+'</button></div>'+
-  '<span class="favorite-alert-status">'+(favoriteAlertsEnabled?'Avisaremos quando uma linha favorita estiver a até 500 m de você.':'Alertas opcionais: receba um aviso quando um ônibus favorito estiver a até 500 m.')+'</span>'+
+  '<span class="favorite-alert-status">'+(favoriteAlertsEnabled?'Avisaremos quando uma linha favorita estiver a até 2 km de você.':'Alertas opcionais: receba um aviso quando um ônibus favorito estiver a até 2 km.')+'</span>'+
   '<div class="saved-favorite-list">'+favorites.map(line=>'<button class="saved-favorite-chip" type="button" data-line="'+escapeHtml(line)+'" aria-label="Buscar linha '+escapeHtml(line)+'">★ '+escapeHtml(line)+'</button>').join('')+'</div>';
  host.querySelectorAll('.saved-favorite-chip').forEach(button=>button.addEventListener('click',e=>{
   e.preventDefault();e.stopPropagation();
@@ -279,11 +280,16 @@ function renderSavedFavorites(){
 }
 function saveFavoriteAlertState(){try{localStorage.setItem('rota-favorite-alerts',favoriteAlertsEnabled?'1':'0')}catch{}}
 function saveFavoriteAlertCooldowns(){try{localStorage.setItem('rota-favorite-alerts-last',JSON.stringify(lastFavoriteAlerts))}catch{}}
-function updateUserLocation(position){
- userCoords={lat:position.coords.latitude,lon:position.coords.longitude};
+function setUserMapPosition(coords){
+ userCoords={lat:coords.lat,lon:coords.lon};
  if(userMarker)map.removeLayer(userMarker);
- userMarker=L.marker([userCoords.lat,userCoords.lon],{icon:L.divIcon({className:'',html:'<div class="user-location"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).bindPopup('Você está aqui');
+ if(userRadiusCircle)map.removeLayer(userRadiusCircle);
+ userRadiusCircle=L.circle([userCoords.lat,userCoords.lon],{radius:FAVORITE_ALERT_RADIUS_KM*1000,className:'user-radius',color:'#F26CA7',weight:1.5,opacity:.58,fillColor:'#F26CA7',fillOpacity:.075,interactive:false}).addTo(map);
+ userMarker=L.marker([userCoords.lat,userCoords.lon],{icon:L.divIcon({className:'',html:'<div class="user-location"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).bindPopup('Você está aqui · raio de 2 km');
  userMarker.addTo(map);
+}
+function updateUserLocation(position){
+ setUserMapPosition({lat:position.coords.latitude,lon:position.coords.longitude});
  checkFavoriteProximityAlerts();
 }
 function stopFavoriteLocationWatch(){
@@ -469,10 +475,8 @@ function locate(nearMode){
  if(!navigator.geolocation){alert('A localização não está disponível neste navegador.');return}
  $('locBtn').textContent='…';
  navigator.geolocation.getCurrentPosition(p=>{
-  userCoords={lat:p.coords.latitude,lon:p.coords.longitude};
-  if(userMarker)map.removeLayer(userMarker);
-  userMarker=L.marker([userCoords.lat,userCoords.lon],{icon:L.divIcon({className:'',html:'<div class="user-location"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).bindPopup('Você está aqui');
-  userMarker.addTo(map);map.setView([userCoords.lat,userCoords.lon],15,{animate:true});
+  setUserMapPosition({lat:p.coords.latitude,lon:p.coords.longitude});
+  map.fitBounds(userRadiusCircle.getBounds(),{padding:[36,36],maxZoom:14,animate:true});
   $('locBtn').textContent='◎';
   if(nearMode){mode='near';document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode==='near'))}
   render();
