@@ -45,7 +45,7 @@ O ROTA pode manter a estrutura da interface em cache, mas a posição dos ônibu
 
 A aplicação consulta a API pública de geolocalização usada pelo painel da SMTR: `https://its.mobilidade.rio/v1/geolocalizacao/veiculos`.
 
-A função consulta posições por minuto UTC, pagina os resultados e consolida a posição mais recente de cada veículo. A primeira carga busca os cinco minutos fechados mais recentes; as atualizações seguintes consultam o último minuto fechado. O navegador mantém a última posição conhecida por até cinco minutos.
+A função consulta posições por minuto UTC, pagina os resultados e consolida a posição mais recente de cada veículo. A aplicação não consulta a API ao abrir: os dados são carregados somente quando a pessoa pesquisa uma linha ou um veículo. A busca consulta o último minuto fechado e, enquanto houver uma pesquisa ativa, atualiza os resultados a cada 60 segundos. O navegador mantém a última posição conhecida por até cinco minutos.
 
 A API pública pode ficar indisponível, responder parcialmente ou mudar. O ROTA mostra posições, velocidade e horário reportados pela fonte; não calcula previsão oficial de chegada e não tem vínculo com a Prefeitura.
 
