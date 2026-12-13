@@ -92,7 +92,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .stat-value{font:800 20px Manrope;letter-spacing:-.5px}
 .stat-note{margin-left:5px;color:var(--green);font-size:9px;font-weight:700}
 .sheet-grabber{display:none}
-.sheet-tabs{display:flex;gap:6px;padding:0 16px 12px;border-bottom:1px solid var(--line)}.sheet-tabs.disabled{opacity:.42;pointer-events:none}
+.sheet-tabs{display:flex;gap:6px;padding:0 16px 12px;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}.sheet-tabs::-webkit-scrollbar{display:none}.sheet-tabs.disabled{opacity:.42;pointer-events:none}
 .saved-favorites{padding:12px 16px 2px}
 .saved-favorites-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .favorite-alert-toggle{flex:none;border:1px solid var(--line);border-radius:999px;background:#24262D;color:var(--muted);padding:7px 10px;font:700 10px Manrope}
@@ -107,7 +107,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .saved-favorite-chip:active{background:#75465d}
 .saved-favorite-chip .remove{color:#c5a4b3;font-size:13px;line-height:1}
 
-.tab{flex:1;min-width:0;border:1px solid transparent;border-radius:10px;background:var(--surface-2);padding:10px 7px;color:var(--muted);font-size:11px;font-weight:700}.tab.plan-tab{flex:1.15}
+.tab{flex:0 0 auto;min-width:max-content;white-space:nowrap;border:1px solid transparent;border-radius:10px;background:var(--surface-2);padding:10px 12px;color:var(--muted);font-size:11px;font-weight:700}.tab.plan-tab{flex:0 0 auto}
 .tab.active{background:#35202b;border-color:#914765;color:var(--orange-2)}
 .tab-count{display:inline-block;margin-left:4px;opacity:.8;font-size:10px}
 .list-heading{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 9px}
@@ -180,7 +180,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
  .stat-value{font-size:17px}
  .stat-note{font-size:8px}
  .sheet-tabs{padding:0 12px 9px;gap:5px}
- .tab{padding:9px 5px;font-size:10px}
+ .tab{padding:9px 11px;font-size:10px}
  .list-heading{padding:11px 15px 7px}
  .list-heading strong{font-size:9px}
  .bus-list{padding:0 10px 12px;gap:6px}
@@ -199,7 +199,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
  .sheet{height:40%}
  .sheet.collapsed{height:27%}
  .sheet-title{font-size:16px}
- .tab{font-size:9px}
+ .tab{font-size:9px;padding-left:9px;padding-right:9px}
  .search-submit{padding:10px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
@@ -230,7 +230,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
    <button class="tab active" id="allBtn" data-mode="all" type="button">No mapa</button>
    <button class="tab" id="nearBtn" data-mode="near" type="button">Perto de mim</button>
    <button class="tab" id="favBtn" data-mode="fav" type="button">★ Favoritos</button>
-   <button class="tab" id="linesBtn" data-mode="lines" type="button">Linhas</button>\n  <button class="tab plan-tab" id="planBtn" data-mode="plan" type="button">↗ Traçar rota</button>
+   <button class="tab" id="linesBtn" data-mode="lines" type="button">Linhas</button>
+   <button class="tab plan-tab" id="planBtn" data-mode="plan" type="button">↗ Traçar rota</button>
   </nav>
   <div class="saved-favorites" id="savedFavorites" aria-label="Linhas favoritas"></div>
   <div class="list-heading"><strong id="listTitle">VEÍCULOS EM CIRCULAÇÃO</strong><span id="listCount">—</span></div>
