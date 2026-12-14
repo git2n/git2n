@@ -261,6 +261,29 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
  .tab{padding:8px 9px;font-size:9px}
 }
 
+
+/* Planner form layout and in-app feedback */
+.planner{gap:16px;padding:4px 4px 24px}
+.planner form{display:flex;flex-direction:column;gap:16px;margin:0}
+.planner-field{min-width:0;gap:8px}
+.planner-field input{display:block;width:100%;min-width:0;min-height:52px;padding:13px 14px;line-height:1.35}
+.planner-origin-actions{min-height:28px;margin-top:0}
+.planner-submit{display:block;width:100%;min-height:52px;margin-top:2px;padding:12px 16px;white-space:normal;line-height:1.25}
+.planner-feedback{padding:14px;border:1px solid #7D239F;border-radius:13px;background:#29112f;color:var(--text);font-size:12px;line-height:1.5}
+.planner-feedback strong,.planner-feedback span{display:block}
+.planner-feedback span{margin-top:5px;color:var(--muted)}
+.planner-feedback[hidden]{display:none}
+.planner-note{padding:0 4px}
+@media(max-width:760px){
+ .planner{gap:14px;padding:2px 2px 22px}
+ .planner form{gap:14px}
+ .planner-field{gap:7px}
+ .planner-field input{min-height:54px;padding:14px}
+ .planner-origin-actions{min-height:30px}
+ .planner-submit{min-height:54px;margin-top:2px}
+ .planner-note{font-size:10px;line-height:1.5}
+}
+
 </style>
 </head>
 <body>
@@ -599,7 +622,8 @@ function renderPlanner(){
    '<div class="planner-field"><label for="plannerDestination">DESTINO</label><input id="plannerDestination" type="text" autocomplete="street-address" placeholder="Ex.: Maracanã, Rio de Janeiro" required></div>'+
    '<button class="planner-submit" type="submit">Encontrar ônibus e trajetos</button>'+
   '</form>'+
-  '<div class="planner-note">Na primeira versão, as opções de transporte público serão abertas no Google Maps. O planejador próprio do ROTA, com dados GTFS e alternativas de baldeação, será a próxima etapa.</div>'+
+  '<div class="planner-feedback" id="plannerFeedback" hidden></div>'+
+  '<div class="planner-note">Planejamento de ônibus dentro do ROTA. As opções serão calculadas com os trajetos e horários da base GTFS municipal.</div>'+
  '</div>';
  $('plannerUseLocation').addEventListener('click',()=>{
   const button=$('plannerUseLocation');button.textContent='Obtendo localização…';
@@ -613,8 +637,11 @@ function renderPlanner(){
   event.preventDefault();
   const origin=$('plannerOrigin').value.trim(),destination=$('plannerDestination').value.trim();
   if(!origin||!destination)return;
-  const url='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(origin)+'&destination='+encodeURIComponent(destination)+'&travelmode=transit';
-  window.open(url,'_blank','noopener,noreferrer');
+  const feedback=$('plannerFeedback');
+  if(feedback){
+   feedback.hidden=false;
+   feedback.innerHTML='<strong>Planejamento próprio em preparação</strong><span>Origem e destino registrados nesta tela. O ROTA ainda precisa conectar o mecanismo de busca ao GTFS para apresentar linhas, pontos de embarque e baldeações reais. Nenhuma rota foi calculada ou recomendada.</span>';
+  }
  });
 }
 function locate(nearMode){
