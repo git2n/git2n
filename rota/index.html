@@ -299,6 +299,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .line-row-meta{flex:none;font-size:9px;color:var(--muted);white-space:nowrap}
 @media(max-width:760px){.line-browser input{min-height:40px;font-size:12px}.line-row{min-height:52px;padding:8px 10px}}
 
+
+/* iOS Safari: prevent automatic viewport zoom when focusing text fields */
+@media(max-width:760px){
+ input,select,textarea{font-size:16px!important}
+ .search-card input{font-size:16px!important}
+ .line-browser input{font-size:16px!important}
+ .planner-field input{font-size:16px!important}
+}
+
 </style>
 </head>
 <body>
