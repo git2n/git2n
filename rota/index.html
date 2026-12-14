@@ -284,6 +284,21 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
  .planner-note{font-size:10px;line-height:1.5}
 }
 
+
+/* Full GTFS line browser */
+.line-browser{position:sticky;top:0;z-index:2;padding:0 0 8px;background:var(--surface)}
+.line-browser input{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--text);font-size:12px}
+.line-browser input::placeholder{color:var(--muted)}
+.line-catalog-status{padding:3px 2px 8px;color:var(--muted);font-size:10px}
+.line-catalog-results{display:flex;flex-direction:column;gap:6px}
+.line-row{min-height:54px;padding:9px 11px}
+.line-row.selected{border-color:var(--orange);background:#35133b}
+.line-row-main{min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left}
+.line-row-main strong{font:800 14px Manrope;color:var(--orange-2)}
+.line-row-main small{overflow:hidden;color:var(--muted);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.line-row-meta{flex:none;font-size:9px;color:var(--muted);white-space:nowrap}
+@media(max-width:760px){.line-browser input{min-height:40px;font-size:12px}.line-row{min-height:52px;padding:8px 10px}}
+
 </style>
 </head>
 <body>
@@ -342,6 +357,7 @@ const API_PATH='/api/sppo';
 const STALE_AFTER_MS=5*60*1000;
 let map,markers,vehicles=[],filtered=[],favorites=readFavorites(),mode='all',userMarker=null,userRadiusCircle=null,userCoords=null,hasSearched=false,selectedVehicle=null;
 let deferredInstallPrompt=null;
+let routeCatalog=[];let routeCatalogPromise=null;let selectedLine=null;let lineCatalogQuery='';
 let favoriteAlertsEnabled=localStorage.getItem('rota-favorite-alerts')==='1';
 let locationWatchId=null;
 let lastFavoriteAlerts={};
@@ -537,6 +553,58 @@ function showRouteForVehicle(vehicle){
  else if(routeLayer)routeLayer.clearLayers();
 }
 
+async function loadRouteCatalog(){
+ if(routeCatalog.length)return routeCatalog;
+ if(routeCatalogPromise)return routeCatalogPromise;
+ routeCatalogPromise=(async()=>{
+  const response=await fetch('/data/routes-gtfs.json.gz.b64',{cache:'force-cache'});
+  if(!response.ok)throw new Error('Não foi possível carregar a lista de linhas.');
+  const encoded=(await response.text()).trim();
+  const binary=atob(encoded);
+  const bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+  if(!('DecompressionStream'in window))throw new Error('Este navegador não oferece suporte à leitura da base de linhas.');
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  routeCatalog=await new Response(stream).json();
+  return routeCatalog;
+ })().catch(error=>{routeCatalogPromise=null;throw error});
+ return routeCatalogPromise;
+}
+function renderLineCatalog(){
+ const list=$('busList');
+ list.innerHTML='<div class="line-browser"><input id="lineCatalogSearch" type="search" placeholder="Buscar número ou destino da linha" aria-label="Buscar linha na lista" value="'+escapeHtml(lineCatalogQuery)+'"></div><div class="line-catalog-status">Carregando linhas municipais…</div>';
+ const search=$('lineCatalogSearch');
+ search.addEventListener('input',()=>{lineCatalogQuery=search.value;renderLineCatalog()});
+ loadRouteCatalog().then(items=>{
+  if(mode!=='lines')return;
+  const query=normalizeText(lineCatalogQuery);
+  const collator=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
+  const sorted=items.slice().sort((a,b)=>collator.compare(a.line,b.line)||collator.compare(a.name,b.name));
+  const visible=query?sorted.filter(item=>normalizeText(item.line+' '+item.name).includes(query)):sorted;
+  const status=list.querySelector('.line-catalog-status');
+  if(!status)return;
+  status.textContent=visible.length+' de '+items.length+' linhas';
+  const rows=visible.map(item=>{
+   const count=vehicles.filter(v=>normalizeLine(v.line)===normalizeLine(item.line)).length;
+   const active=selectedLine&&normalizeLine(selectedLine)===normalizeLine(item.line);
+   return '<button class="line-row '+(active?'selected':'')+'" type="button" data-line="'+escapeHtml(item.line)+'"><span class="line-row-main"><strong>'+escapeHtml(item.line)+'</strong><small>'+escapeHtml(item.name)+'</small></span><span class="line-row-meta">'+(count?count+' GPS':'Ver no mapa')+' →</span></button>';
+  }).join('');
+  const container=document.createElement('div');container.className='line-catalog-results';
+  container.innerHTML=rows||'<div class="empty-state">Nenhuma linha corresponde à busca.</div>';
+  status.after(container);
+  container.querySelectorAll('.line-row').forEach(button=>button.addEventListener('click',()=>{
+   selectedLine=button.dataset.line;
+   $('lineSearch').value=selectedLine;hasSearched=true;
+   render();
+   loadData();
+   if(window.innerWidth<=760){$('sheet').classList.add('expanded');$('sheet').classList.remove('collapsed')}
+  }));
+ }).catch(error=>{
+  const status=list.querySelector('.line-catalog-status');
+  if(status)status.textContent=error.message+' Tente novamente mais tarde.';
+ });
+}
+function normalizeText(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+function normalizeLine(value){return normalizeText(value).replace(/[^a-z0-9]/g,'')}
 function renderMarkers(){
  markers.clearLayers();
  filtered.forEach(v=>{
@@ -576,7 +644,7 @@ function render(){
  if(mode==='fav')renderSavedFavorites();else if(favoritesHost)favoritesHost.innerHTML='';
  const tabs=document.querySelector('.sheet-tabs');if(tabs)tabs.classList.remove('disabled');
  const q=$('lineSearch').value.trim().toLowerCase();
- let result=mode==='plan'?[]:mode==='near'&&userCoords
+ let result=mode==='plan'?[]:mode==='lines'&&selectedLine?vehicles.filter(v=>normalizeLine(v.line)===normalizeLine(selectedLine)):mode==='near'&&userCoords
   ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&distanceKm(userCoords,v)<=5)
   :hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&(v.line.toLowerCase().includes(q)||v.id.toLowerCase().includes(q))):[];
  if(mode==='near'&&userCoords)result.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b));
@@ -585,15 +653,20 @@ function render(){
  $('total').textContent=(hasSearched||mode==='near')?result.length.toLocaleString('pt-BR'):'—';
  $('lines').textContent=(hasSearched||mode==='near')?new Set(result.map(v=>v.line)).size.toLocaleString('pt-BR'):'—';
  $('listCount').textContent=result.length.toLocaleString('pt-BR')+' veículos';
- $('listTitle').textContent=!hasSearched?'BUSQUE UMA LINHA OU VEÍCULO':mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='lines'?'LINHAS ENCONTRADAS':'RESULTADOS DA BUSCA';
+ $('listTitle').textContent=mode==='lines'?'LINHAS DE ÔNIBUS':!hasSearched?'BUSQUE UMA LINHA OU VEÍCULO':mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='lines'?'LINHAS ENCONTRADAS':'RESULTADOS DA BUSCA';
  renderMarkers();
  const list=$('busList');
  if(mode==='plan'){renderPlanner();return;}
  if(mode==='lines'){
-  const groups=new Map();result.forEach(v=>groups.set(v.line,(groups.get(v.line)||0)+1));
-  const rows=Array.from(groups.entries()).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{numeric:true}));
-  list.innerHTML=rows.length?rows.map(([line,count])=>'<button class="line-row" type="button" data-line="'+escapeHtml(line)+'"><strong>Linha '+escapeHtml(line)+'</strong><span>'+count+' veículo(s) no mapa →</span></button>').join(''):'<div class="empty-state">Nenhuma linha encontrada.</div>';
-  list.querySelectorAll('.line-row').forEach(el=>el.addEventListener('click',()=>{$('lineSearch').value=el.dataset.line;setMode('all');$('sheet').classList.add('expanded');$('sheet').classList.remove('collapsed');render()}));
+  $('listCount').textContent=selectedLine?result.length+' veículos GPS':'494 linhas';
+  renderLineCatalog();
+  if(selectedLine&&result.length){
+   const bounds=L.latLngBounds(result.map(v=>[v.lat,v.lon]));
+   if(bounds.isValid())map.fitBounds(bounds,{padding:[44,44],maxZoom:15,animate:true});
+  }else if(selectedLine){
+   $('listCount').textContent='Sem GPS agora';
+   map.setView([-22.9068,-43.1729],11,{animate:true});
+  }
   return;
  }
  const show=result.slice(0,100);
