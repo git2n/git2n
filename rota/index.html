@@ -300,12 +300,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 @media(max-width:760px){.line-browser input{min-height:40px;font-size:12px}.line-row{min-height:52px;padding:8px 10px}}
 
 
-/* iOS Safari: prevent automatic viewport zoom when focusing text fields */
-@media(max-width:760px){
- input,select,textarea{font-size:16px!important}
- .search-card input{font-size:16px!important}
- .line-browser input{font-size:16px!important}
- .planner-field input{font-size:16px!important}
+/* iOS Safari: keep every editable field at a true 16px minimum to avoid focus zoom */
+@media screen and (max-width: 760px){
+ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ input,select,textarea{font-size:16px!important;line-height:1.25!important;max-font-size:16px}
+ input[type="search"],#lineSearch,#lineCatalogSearch,#plannerOrigin,#plannerDestination{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  font-size:16px!important;
+  line-height:1.25!important;
+  -webkit-appearance:none;
+  appearance:none;
+ }
+ .search-card input,.line-browser input,.planner-field input{font-size:16px!important;line-height:1.25!important}
 }
 
 </style>
