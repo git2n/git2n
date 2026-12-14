@@ -644,7 +644,7 @@ function render(){
  if(mode==='fav')renderSavedFavorites();else if(favoritesHost)favoritesHost.innerHTML='';
  const tabs=document.querySelector('.sheet-tabs');if(tabs)tabs.classList.remove('disabled');
  const q=$('lineSearch').value.trim().toLowerCase();
- let result=mode==='plan'?[]:mode==='lines'&&selectedLine?vehicles.filter(v=>normalizeLine(v.line)===normalizeLine(selectedLine)):mode==='near'&&userCoords
+ let result=mode==='plan'?[]:mode==='lines'?(selectedLine?vehicles.filter(v=>normalizeLine(v.line)===normalizeLine(selectedLine)):[]):mode==='near'&&userCoords
   ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&distanceKm(userCoords,v)<=5)
   :hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&(v.line.toLowerCase().includes(q)||v.id.toLowerCase().includes(q))):[];
  if(mode==='near'&&userCoords)result.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b));
