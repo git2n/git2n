@@ -767,8 +767,26 @@ $('sheetGrabber').addEventListener('touchend',e=>{
  const delta=e.changedTouches[0].clientY-touchStartY;
  if(Math.abs(delta)>25){const sheet=$('sheet');if(delta<0){sheet.classList.add('expanded');sheet.classList.remove('collapsed')}else{sheet.classList.add('collapsed');sheet.classList.remove('expanded')}setTimeout(()=>map.invalidateSize(),260)}
 },{passive:true});
-$('searchForm').addEventListener('submit',e=>{e.preventDefault();const query=$('lineSearch').value.trim();if(!query){$('lineSearch').focus();return}hasSearched=true;mode='all';document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode==='all'));render();$('busList').innerHTML='<div class="empty-state">Buscando ônibus e atualizando o mapa…</div>';loadData();if(window.innerWidth<=760){$('sheet').classList.add('expanded');$('sheet').classList.remove('collapsed')}});
-$('lineSearch').addEventListener('input',()=>{$('clearSearch').style.display=$('lineSearch').value?'block':'none';render()});
+let searchDebounceTimer=null;
+function runSearch(){
+ const query=$('lineSearch').value.trim();
+ if(!query){hasSearched=false;selectedVehicle=null;render();return;}
+ hasSearched=true;mode='all';selectedLine=null;
+ document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode==='all'));
+ render();
+ $('busList').innerHTML='<div class="empty-state">Buscando ônibus…</div>';
+ if(window.innerWidth<=760){$('sheet').classList.add('expanded');$('sheet').classList.remove('collapsed')}
+ loadData();
+}
+$('searchForm').addEventListener('submit',e=>{e.preventDefault();if(searchDebounceTimer)clearTimeout(searchDebounceTimer);runSearch()});
+$('lineSearch').addEventListener('input',()=>{
+ const value=$('lineSearch').value.trim();
+ $('clearSearch').style.display=value?'block':'none';
+ if(searchDebounceTimer)clearTimeout(searchDebounceTimer);
+ if(!value){hasSearched=false;selectedVehicle=null;render();return;}
+ // Busca automática após a primeira letra, aguardando uma pausa curta na digitação.
+ searchDebounceTimer=setTimeout(runSearch,350);
+});
 $('clearSearch').addEventListener('click',()=>{$('lineSearch').value='';$('clearSearch').style.display='none';render();$('lineSearch').focus()});
 document.querySelectorAll('.tab').forEach(el=>el.addEventListener('click',()=>setMode(el.dataset.mode)));
 $('locBtn').addEventListener('click',()=>locate(false));
