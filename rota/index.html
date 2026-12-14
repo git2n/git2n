@@ -214,6 +214,53 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .stat-note{color:var(--yellow)}
 .map-caption strong{color:var(--orange-2)}
 
+
+/* Panel UX: clear hierarchy, compact controls, independently scrollable results */
+.sheet{min-height:0}
+.sheet-head{flex:0 0 auto;padding:16px 16px 10px}
+.sheet-tabs{flex:0 0 auto;min-height:48px;flex-wrap:nowrap;white-space:nowrap;overscroll-behavior-x:contain}
+.saved-favorites{flex:0 0 auto;min-height:0;padding:8px 16px 4px}
+.saved-favorites-head{min-height:28px}
+.saved-favorites-title{margin:0;font-size:10px}
+.favorite-alert-toggle{padding:6px 10px;font-size:10px}
+.saved-favorite-list{padding:6px 0 2px;gap:6px}
+.saved-favorite-chip{padding:6px 10px;font-size:11px}
+.list-heading{flex:0 0 auto;padding-top:10px}
+.bus-list{flex:1 1 0;min-height:80px;overscroll-behavior:contain}
+@media(max-width:760px){
+ .sheet{height:34%;max-height:88%;min-height:175px}
+ .sheet.expanded{height:82%}
+ .sheet.collapsed{height:22%;min-height:160px}
+ .sheet-grabber{height:20px}
+ .sheet-head{padding:0 14px 8px}
+ .eyebrow{font-size:8px;letter-spacing:1.2px}
+ .sheet-title{font-size:16px;margin:3px 0 1px}
+ .sheet-subtitle{font-size:9px}
+ .stats{margin-top:7px;gap:6px}
+ .stat{padding:7px 9px}
+ .stat-label{font-size:7px}
+ .stat-value{font-size:15px}
+ .stat-note{font-size:8px}
+ .sheet-tabs{min-height:42px;padding:0 10px 7px;gap:5px}
+ .tab{padding:8px 10px;font-size:10px}
+ .saved-favorites{padding:7px 13px 2px}
+ .saved-favorites-title{font-size:9px}
+ .favorite-alert-toggle{padding:5px 8px;font-size:9px}
+ .saved-favorite-list{padding:5px 0 1px}
+ .saved-favorite-chip{padding:5px 9px;font-size:10px}
+ .list-heading{padding:8px 14px 6px}
+ .bus-list{flex:1 1 0;min-height:70px;padding:0 10px 12px;gap:6px}
+ .sheet.expanded{max-height:88%}
+ .leaflet-bottom.leaflet-right{bottom:calc(22% + 10px)}
+ .sheet.expanded~.map-stage .leaflet-bottom.leaflet-right{bottom:82%}
+}
+@media(max-width:380px){
+ .sheet.expanded{height:84%}
+ .sheet-head{padding-left:12px;padding-right:12px}
+ .sheet-tabs{gap:4px}
+ .tab{padding:8px 9px;font-size:9px}
+}
+
 </style>
 </head>
 <body>
@@ -288,14 +335,12 @@ function saveFavorites(){try{localStorage.setItem('rota-favs',JSON.stringify(fav
 function renderSavedFavorites(){
  const host=$('savedFavorites');if(!host)return;
  if(!favorites.length){host.innerHTML='';return}
- host.innerHTML='<div class="saved-favorites-head"><span class="saved-favorites-title">SUAS LINHAS FAVORITAS</span><button class="favorite-alert-toggle '+(favoriteAlertsEnabled?'active':'')+'" id="favoriteAlertToggle" type="button">'+(favoriteAlertsEnabled?'● Alertas ativados':'◎ Avisar quando estiver perto')+'</button></div>'+
-  '<span class="favorite-alert-status">'+(favoriteAlertsEnabled?'Avisaremos quando uma linha favorita estiver a até 2 km de você.':'Alertas opcionais: receba um aviso quando um ônibus favorito estiver a até 2 km.')+'</span>'+
+ host.innerHTML='<div class="saved-favorites-head"><span class="saved-favorites-title">FAVORITOS</span><button class="favorite-alert-toggle '+(favoriteAlertsEnabled?'active':'')+'" id="favoriteAlertToggle" type="button" aria-label="'+(favoriteAlertsEnabled?'Desativar alertas':'Ativar alertas de proximidade')+'">'+(favoriteAlertsEnabled?'● Alertas ligados':'Ativar alertas')+'</button></div>'+
   '<div class="saved-favorite-list">'+favorites.map(line=>'<button class="saved-favorite-chip" type="button" data-line="'+escapeHtml(line)+'" aria-label="Buscar linha '+escapeHtml(line)+'">★ '+escapeHtml(line)+'</button>').join('')+'</div>';
  host.querySelectorAll('.saved-favorite-chip').forEach(button=>button.addEventListener('click',e=>{
   e.preventDefault();e.stopPropagation();
   const line=button.dataset.line;
   $('lineSearch').value=line;hasSearched=true;
-  // Preserve the currently selected tab: favorite shortcuts work from every view.
   const activeMode=document.querySelector('.tab.active')?.dataset.mode||mode||'all';
   mode=activeMode;
   $('busList').innerHTML='<div class="empty-state">Buscando a linha '+escapeHtml(line)+'…</div>';
