@@ -573,7 +573,7 @@ function renderLineCatalog(){
  const list=$('busList');
  list.innerHTML='<div class="line-browser"><input id="lineCatalogSearch" type="search" placeholder="Buscar número ou destino da linha" aria-label="Buscar linha na lista" value="'+escapeHtml(lineCatalogQuery)+'"></div><div class="line-catalog-status">Carregando linhas municipais…</div>';
  const search=$('lineCatalogSearch');
- search.addEventListener('input',()=>{lineCatalogQuery=search.value;renderLineCatalog()});
+ search.addEventListener('input',()=>{lineCatalogQuery=search.value;const cursor=search.selectionStart;renderLineCatalog();const next=$('lineCatalogSearch');if(next){next.focus();next.setSelectionRange(cursor,cursor)}});
  loadRouteCatalog().then(items=>{
   if(mode!=='lines')return;
   const query=normalizeText(lineCatalogQuery);
@@ -658,7 +658,7 @@ function render(){
  const list=$('busList');
  if(mode==='plan'){renderPlanner();return;}
  if(mode==='lines'){
-  $('listCount').textContent=selectedLine?result.length+' veículos GPS':'494 linhas';
+  $('listCount').textContent=selectedLine?result.length+' veículos GPS':(routeCatalog.length||'494')+' linhas';
   renderLineCatalog();
   if(selectedLine&&result.length){
    const bounds=L.latLngBounds(result.map(v=>[v.lat,v.lon]));
