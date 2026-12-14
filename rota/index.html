@@ -549,7 +549,8 @@ function setMode(next){
  render();
 }
 function render(){
- renderSavedFavorites();
+ const favoritesHost=$('savedFavorites');
+ if(mode==='fav')renderSavedFavorites();else if(favoritesHost)favoritesHost.innerHTML='';
  const tabs=document.querySelector('.sheet-tabs');if(tabs)tabs.classList.remove('disabled');
  const q=$('lineSearch').value.trim().toLowerCase();
  let result=mode==='plan'?[]:mode==='near'&&userCoords
@@ -564,6 +565,7 @@ function render(){
  $('listTitle').textContent=!hasSearched?'BUSQUE UMA LINHA OU VEÍCULO':mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='lines'?'LINHAS ENCONTRADAS':'RESULTADOS DA BUSCA';
  renderMarkers();
  const list=$('busList');
+ if(mode==='plan'){renderPlanner();return;}
  if(mode==='lines'){
   const groups=new Map();result.forEach(v=>groups.set(v.line,(groups.get(v.line)||0)+1));
   const rows=Array.from(groups.entries()).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{numeric:true}));
