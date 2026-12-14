@@ -889,25 +889,23 @@ document.querySelectorAll('.tab').forEach(el=>el.addEventListener('click',()=>se
 $('locBtn').addEventListener('click',()=>locate(false));
 $('refreshBtn').addEventListener('click',loadData);
 function initializeNearbyMap(){
+ // Carrega os ônibus imediatamente; a localização é obtida em paralelo para não bloquear a primeira consulta.
+ loadData();
  if(!navigator.geolocation){
-  mapViewportTrackingReady=true;
-  loadData();
+  $('connection').textContent='LOCALIZAÇÃO INDISPONÍVEL';
+  $('busList').innerHTML='<div class="empty-state"><strong>Ative a localização para ver os ônibus próximos.</strong><br>O navegador precisa permitir o acesso à sua localização para aplicar o raio de 3 km.</div>';
   return;
  }
  $('connection').textContent='LOCALIZANDO';
  navigator.geolocation.getCurrentPosition(position=>{
   setUserMapPosition({lat:position.coords.latitude,lon:position.coords.longitude});
   map.fitBounds(userRadiusCircle.getBounds(),{padding:[28,28],maxZoom:14,animate:false});
-  // A viewport inicial é definida pelo raio; a partir daqui, movimentos manuais passam a filtrar a área visível.
-  mapViewportTrackingReady=true;
   $('connection').textContent='LOCALIZADO';
   render();
-  loadData();
  },()=>{
-  mapViewportTrackingReady=true;
-  $('connection').textContent='MAPA AO VIVO';
-  loadData();
- },{enableHighAccuracy:true,timeout:12000,maximumAge:120000});
+  $('connection').textContent='LOCALIZAÇÃO INDISPONÍVEL';
+  $('busList').innerHTML='<div class="empty-state"><strong>Não foi possível acessar sua localização.</strong><br>Permita o acesso à localização nas configurações do navegador para mostrar os ônibus em até 3 km de você.</div>';
+ },{enableHighAccuracy:false,timeout:20000,maximumAge:300000});
 }
 function setupInstall(){
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;$('installBtn').style.display='block'});
