@@ -501,7 +501,7 @@ function setUserMapPosition(coords){
  if(userMarker)map.removeLayer(userMarker);
  if(userRadiusCircle)map.removeLayer(userRadiusCircle);
  userRadiusCircle=L.circle([userCoords.lat,userCoords.lon],{radius:MAP_NEARBY_RADIUS_KM*1000,className:'user-radius',color:'#E83FA8',weight:1.5,opacity:.58,fillColor:'#E83FA8',fillOpacity:.045,interactive:false}).addTo(map);
- userMarker=L.marker([userCoords.lat,userCoords.lon],{icon:L.divIcon({className:'',html:'<div class="user-location"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).bindPopup('Você está aqui · ônibus em um raio de 10 km');
+ userMarker=L.marker([userCoords.lat,userCoords.lon],{icon:L.divIcon({className:'',html:'<div class="user-location"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).bindPopup('Você está aqui · ônibus em um raio de 3 km');
  userMarker.addTo(map);
 }
 function updateUserLocation(position){
@@ -763,7 +763,7 @@ function render(){
  $('total').textContent=(hasSearched||mode==='near'||mode==='all')?result.length.toLocaleString('pt-BR'):'—';
  $('lines').textContent=(hasSearched||mode==='near'||mode==='all')?new Set(result.map(v=>v.line)).size.toLocaleString('pt-BR'):'—';
  $('listCount').textContent=result.length.toLocaleString('pt-BR')+' veículos';
- $('listTitle').textContent=mode==='lines'?'LINHAS DE ÔNIBUS':mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='plan'?'PLANEJAMENTO DE ROTA':hasSearched?'RESULTADOS DA BUSCA':mapViewportMode?'ÔNIBUS NESTA ÁREA':'ÔNIBUS A ATÉ 10 KM';
+ $('listTitle').textContent=mode==='lines'?'LINHAS DE ÔNIBUS':mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='plan'?'PLANEJAMENTO DE ROTA':hasSearched?'RESULTADOS DA BUSCA':'ÔNIBUS A ATÉ 3 KM';
  renderMarkers();
  const list=$('busList');
  if(mode==='plan'){renderPlanner();return;}
