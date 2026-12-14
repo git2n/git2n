@@ -368,57 +368,41 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 }
 
 
-/* Navigation selectors: consistent sizing, alignment and hierarchy */
+/* Navigation selectors: preserve the horizontal tab behavior and improve legibility */
 .sheet-tabs{
- display:grid;
- grid-template-columns:repeat(4,minmax(0,1fr));
- align-items:stretch;
- justify-items:stretch;
- gap:8px;
- padding:0 16px 12px;
-}
-.sheet-tabs .tab{
  display:flex;
+ flex-wrap:nowrap;
+ align-items:center;
+ justify-content:flex-start;
+ gap:7px;
+ min-height:48px;
+ padding:0 16px 10px;
+ overflow-x:auto;
+ overflow-y:hidden;
+ scrollbar-width:none;
+ -webkit-overflow-scrolling:touch;
+}
+.sheet-tabs::-webkit-scrollbar{display:none}
+.sheet-tabs .tab{
+ flex:0 0 auto;
+ min-width:max-content;
+ min-height:42px;
+ padding:10px 13px;
+ display:inline-flex;
  align-items:center;
  justify-content:center;
- min-width:0;
- min-height:44px;
- padding:10px 8px;
- border:1px solid var(--line);
- border-radius:12px;
- text-align:center;
- white-space:nowrap;
  font-size:12px;
  line-height:1.2;
- font-weight:700;
-}
-.sheet-tabs .tab.active{
- border-color:var(--purple);
- box-shadow:0 0 0 1px #8018C833 inset;
+ text-align:center;
+ white-space:nowrap;
 }
 @media(max-width:760px){
- .sheet-tabs{
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:8px;
-  min-height:0;
-  padding:0 14px 10px;
-  overflow:visible;
-  scroll-snap-type:none;
- }
- .sheet-tabs .tab{
-  width:100%;
-  min-height:46px;
-  padding:11px 8px;
-  font-size:12px;
-  letter-spacing:.05px;
-  border-radius:12px;
- }
+ .sheet-tabs{display:flex;flex-wrap:nowrap;gap:7px;padding:0 12px 9px;overflow-x:auto}
+ .sheet-tabs .tab{flex:0 0 auto;min-height:43px;padding:10px 12px;font-size:11px}
 }
 @media(max-width:380px){
- .sheet-tabs{gap:7px;padding-left:12px;padding-right:12px}
- .sheet-tabs .tab{min-height:44px;font-size:11px;padding:10px 6px}
+ .sheet-tabs .tab{min-height:41px;padding:9px 10px;font-size:11px}
 }
-
 </style>
 </head>
 <body>
