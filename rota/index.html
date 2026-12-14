@@ -367,6 +367,58 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
  .sheet.expanded{height:80%}
 }
 
+
+/* Navigation selectors: consistent sizing, alignment and hierarchy */
+.sheet-tabs{
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ align-items:stretch;
+ justify-items:stretch;
+ gap:8px;
+ padding:0 16px 12px;
+}
+.sheet-tabs .tab{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ min-width:0;
+ min-height:44px;
+ padding:10px 8px;
+ border:1px solid var(--line);
+ border-radius:12px;
+ text-align:center;
+ white-space:nowrap;
+ font-size:12px;
+ line-height:1.2;
+ font-weight:700;
+}
+.sheet-tabs .tab.active{
+ border-color:var(--purple);
+ box-shadow:0 0 0 1px #8018C833 inset;
+}
+@media(max-width:760px){
+ .sheet-tabs{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  min-height:0;
+  padding:0 14px 10px;
+  overflow:visible;
+  scroll-snap-type:none;
+ }
+ .sheet-tabs .tab{
+  width:100%;
+  min-height:46px;
+  padding:11px 8px;
+  font-size:12px;
+  letter-spacing:.05px;
+  border-radius:12px;
+ }
+}
+@media(max-width:380px){
+ .sheet-tabs{gap:7px;padding-left:12px;padding-right:12px}
+ .sheet-tabs .tab{min-height:44px;font-size:11px;padding:10px 6px}
+}
+
 </style>
 </head>
 <body>
@@ -390,12 +442,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
     <div class="stat"><span class="stat-label">LINHAS ENCONTRADAS</span><strong class="stat-value" id="lines">—</strong></div>
    </div>
   </section>
-  <nav class="sheet-tabs" aria-label="Visualização dos veículos">
-   <button class="tab active" id="allBtn" data-mode="all" type="button">No mapa</button>
-   <button class="tab" id="nearBtn" data-mode="near" type="button">Perto de mim</button>
+  <nav class="sheet-tabs" aria-label="Filtros e ferramentas do ROTA">
    <button class="tab" id="favBtn" data-mode="fav" type="button">★ Favoritos</button>
-   <button class="tab" id="linesBtn" data-mode="lines" type="button">Linhas</button>
-   <button class="tab plan-tab" id="planBtn" data-mode="plan" type="button">↗ Traçar rota</button>
+   <button class="tab" id="nearBtn" data-mode="near" type="button">◎ Perto de mim</button>
+   <button class="tab plan-tab" id="planBtn" data-mode="plan" type="button">↗ Traçar rotas</button>
+   <button class="tab" id="linesBtn" data-mode="lines" type="button">▤ Linhas</button>
   </nav>
   <div class="saved-favorites" id="savedFavorites" aria-label="Linhas favoritas"></div>
   <div class="list-heading"><strong id="listTitle">VEÍCULOS EM CIRCULAÇÃO</strong><span id="listCount">—</span></div>
