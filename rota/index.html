@@ -459,6 +459,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 const API_PATH='/api/sppo';
 const STALE_AFTER_MS=5*60*1000;
 let map,markers,vehicles=[],filtered=[],favorites=readFavorites(),mode='all',userMarker=null,userRadiusCircle=null,userCoords=null,hasSearched=false,selectedVehicle=null;
+const MAP_NEARBY_RADIUS_KM=10;
+let mapViewportMode=false,mapViewportTrackingReady=false;
 let deferredInstallPrompt=null;
 let routeCatalog=[];let routeCatalogPromise=null;let selectedLine=null;let lineCatalogQuery='';
 let favoriteAlertsEnabled=localStorage.getItem('rota-favorite-alerts')==='1';
@@ -498,8 +500,8 @@ function setUserMapPosition(coords){
  userCoords={lat:coords.lat,lon:coords.lon};
  if(userMarker)map.removeLayer(userMarker);
  if(userRadiusCircle)map.removeLayer(userRadiusCircle);
- userRadiusCircle=L.circle([userCoords.lat,userCoords.lon],{radius:FAVORITE_ALERT_RADIUS_KM*1000,className:'user-radius',color:'#E83FA8',weight:1.5,opacity:.58,fillColor:'#E83FA8',fillOpacity:.075,interactive:false}).addTo(map);
- userMarker=L.marker([userCoords.lat,userCoords.lon],{icon:L.divIcon({className:'',html:'<div class="user-location"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).bindPopup('Você está aqui · raio de 2 km');
+ userRadiusCircle=L.circle([userCoords.lat,userCoords.lon],{radius:MAP_NEARBY_RADIUS_KM*1000,className:'user-radius',color:'#E83FA8',weight:1.5,opacity:.58,fillColor:'#E83FA8',fillOpacity:.045,interactive:false}).addTo(map);
+ userMarker=L.marker([userCoords.lat,userCoords.lon],{icon:L.divIcon({className:'',html:'<div class="user-location"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).bindPopup('Você está aqui · ônibus em um raio de 10 km');
  userMarker.addTo(map);
 }
 function updateUserLocation(position){
@@ -590,6 +592,11 @@ function initMap(){
  L.control.zoom({position:'bottomright'}).addTo(map);
  markers=L.layerGroup().addTo(map);
  routeLayer=L.layerGroup().addTo(map);
+ map.on('moveend',()=>{
+  if(!mapViewportTrackingReady)return;
+  mapViewportMode=true;
+  if(mode==='all'&&!hasSearched)render();
+ });
 }
 function mergeIncoming(incoming){
  const now=Date.now();
@@ -748,16 +755,19 @@ function render(){
  if(mode==='fav')renderSavedFavorites();else if(favoritesHost)favoritesHost.innerHTML='';
  const tabs=document.querySelector('.sheet-tabs');if(tabs)tabs.classList.remove('disabled');
  const q=$('lineSearch').value.trim().toLowerCase();
+ const inViewport=v=>map&&map.getBounds().contains([v.lat,v.lon]);
  let result=mode==='plan'?[]:mode==='lines'?(selectedLine?vehicles.filter(v=>normalizeLine(v.line)===normalizeLine(selectedLine)):[]):mode==='near'&&userCoords
   ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&distanceKm(userCoords,v)<=5)
-  :hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&(v.line.toLowerCase().includes(q)||v.id.toLowerCase().includes(q))):[];
+  :hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&(v.line.toLowerCase().includes(q)||v.id.toLowerCase().includes(q))):mode==='all'
+   ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&(mapViewportMode?inViewport(v):(userCoords?distanceKm(userCoords,v)<=MAP_NEARBY_RADIUS_KM:inViewport(v))))
+   :[];
  if(mode==='near'&&userCoords)result.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b));
  filtered=result;
  if(hasSearched&&isLine554(q))showRoute554(true);else if(routeLayer&&routeLayer.getLayers().length)routeLayer.clearLayers();
- $('total').textContent=(hasSearched||mode==='near')?result.length.toLocaleString('pt-BR'):'—';
- $('lines').textContent=(hasSearched||mode==='near')?new Set(result.map(v=>v.line)).size.toLocaleString('pt-BR'):'—';
+ $('total').textContent=(hasSearched||mode==='near'||mode==='all')?result.length.toLocaleString('pt-BR'):'—';
+ $('lines').textContent=(hasSearched||mode==='near'||mode==='all')?new Set(result.map(v=>v.line)).size.toLocaleString('pt-BR'):'—';
  $('listCount').textContent=result.length.toLocaleString('pt-BR')+' veículos';
- $('listTitle').textContent=mode==='lines'?'LINHAS DE ÔNIBUS':!hasSearched?'BUSQUE UMA LINHA OU VEÍCULO':mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='lines'?'LINHAS ENCONTRADAS':'RESULTADOS DA BUSCA';
+ $('listTitle').textContent=mode==='lines'?'LINHAS DE ÔNIBUS':mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='plan'?'PLANEJAMENTO DE ROTA':hasSearched?'RESULTADOS DA BUSCA':mapViewportMode?'ÔNIBUS NESTA ÁREA':'ÔNIBUS A ATÉ 10 KM';
  renderMarkers();
  const list=$('busList');
  if(mode==='plan'){renderPlanner();return;}
@@ -774,7 +784,7 @@ function render(){
   return;
  }
  const show=result.slice(0,100);
- list.innerHTML=!hasSearched?'<div class="empty-state"><strong>Seu mapa começa por aqui.</strong><br>Busque uma linha ou o código de um veículo para mostrar apenas o que você procura.</div>':show.length?show.map(v=>'<div class="bus-row '+(selectedVehicle===v.id?'selected':'')+'" data-id="'+escapeHtml(v.id)+'"><div class="line-badge '+(v.line.length>5?'long':'')+'">'+escapeHtml(v.line)+'</div><div class="bus-info"><strong>Veículo '+escapeHtml(v.id)+'</strong><small>'+escapeHtml(dateFmt(v.time))+' · '+(v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO'))+'</small></div><div class="bus-speed">'+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'</div><button class="favorite-btn '+(favorites.includes(v.line)?'active':'')+'" data-line="'+escapeHtml(v.line)+'" type="button" aria-label="Favoritar linha '+escapeHtml(v.line)+'">'+(favorites.includes(v.line)?'★':'☆')+'</button></div>').join(''):'<div class="empty-state">'+(mode==='fav'?'Você ainda não favoritou nenhuma linha. Toque na estrela de um ônibus para guardar sua linha.':mode==='near'?'Não encontramos veículos próximos neste momento.':hasSearched?'A consulta foi concluída, mas não há ônibus transmitindo posição GPS para “'+escapeHtml(q)+'” neste momento. Isso não significa que a linha não exista. Tente novamente em instantes ou consulte a aba Linhas.':'Nenhum veículo encontrado.')+'</div>';
+ list.innerHTML=!hasSearched?(show.length?'<div class="empty-state">Mostrando ônibus '+(mapViewportMode?'visíveis na área atual do mapa.':'em um raio de até 10 km da sua localização.')+'</div>':'<div class="empty-state"><strong>Nenhum ônibus encontrado nesta área.</strong><br>'+(mapViewportMode?'Mova ou amplie o mapa para explorar outra região.':'Não há posições GPS disponíveis em um raio de 10 km neste momento.')+'</div>'):show.length?show.map(v=>'<div class="bus-row '+(selectedVehicle===v.id?'selected':'')+'" data-id="'+escapeHtml(v.id)+'"><div class="line-badge '+(v.line.length>5?'long':'')+'">'+escapeHtml(v.line)+'</div><div class="bus-info"><strong>Veículo '+escapeHtml(v.id)+'</strong><small>'+escapeHtml(dateFmt(v.time))+' · '+(v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO'))+'</small></div><div class="bus-speed">'+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'</div><button class="favorite-btn '+(favorites.includes(v.line)?'active':'')+'" data-line="'+escapeHtml(v.line)+'" type="button" aria-label="Favoritar linha '+escapeHtml(v.line)+'">'+(favorites.includes(v.line)?'★':'☆')+'</button></div>').join(''):'<div class="empty-state">'+(mode==='fav'?'Você ainda não favoritou nenhuma linha. Toque na estrela de um ônibus para guardar sua linha.':mode==='near'?'Não encontramos veículos próximos neste momento.':hasSearched?'A consulta foi concluída, mas não há ônibus transmitindo posição GPS para “'+escapeHtml(q)+'” neste momento. Isso não significa que a linha não exista. Tente novamente em instantes ou consulte a aba Linhas.':'Nenhum veículo encontrado.')+'</div>';
  list.querySelectorAll('.bus-row').forEach(el=>el.addEventListener('click',e=>{
   if(e.target.closest('.favorite-btn'))return;
   const v=result.find(x=>x.id===el.dataset.id);if(!v)return;
@@ -882,6 +892,26 @@ $('clearSearch').addEventListener('click',()=>{$('lineSearch').value='';$('clear
 document.querySelectorAll('.tab').forEach(el=>el.addEventListener('click',()=>setMode(el.dataset.mode)));
 $('locBtn').addEventListener('click',()=>locate(false));
 $('refreshBtn').addEventListener('click',loadData);
+function initializeNearbyMap(){
+ if(!navigator.geolocation){
+  mapViewportTrackingReady=true;
+  loadData();
+  return;
+ }
+ $('connection').textContent='LOCALIZANDO';
+ navigator.geolocation.getCurrentPosition(position=>{
+  setUserMapPosition({lat:position.coords.latitude,lon:position.coords.longitude});
+  map.fitBounds(userRadiusCircle.getBounds(),{padding:[28,28],maxZoom:14,animate:false});
+  map.once('moveend',()=>{mapViewportTrackingReady=true});
+  $('connection').textContent='LOCALIZADO';
+  render();
+  loadData();
+ },()=>{
+  mapViewportTrackingReady=true;
+  $('connection').textContent='MAPA AO VIVO';
+  loadData();
+ },{enableHighAccuracy:true,timeout:12000,maximumAge:120000});
+}
 function setupInstall(){
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;$('installBtn').style.display='block'});
  $('installBtn').addEventListener('click',async()=>{
@@ -895,7 +925,8 @@ initMap();
 setupInstall();
 setupServiceWorker();
 initializeFavoriteAlerts();
-setInterval(()=>{if((hasSearched&&$('lineSearch').value.trim())||favoriteAlertsEnabled||mode==='near')loadData()},60000);
+initializeNearbyMap();
+setInterval(()=>{if(mode==='all'||(hasSearched&&$('lineSearch').value.trim())||favoriteAlertsEnabled||mode==='near')loadData()},60000);
 window.addEventListener('resize',()=>map.invalidateSize());
 </script>
 </body>
