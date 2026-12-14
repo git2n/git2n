@@ -314,6 +314,59 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
  .search-card input,.line-browser input,.planner-field input{font-size:16px!important;line-height:1.25!important}
 }
 
+
+/* Mobile experience refinement — ROTA */
+@media(max-width:760px){
+ .app-header{height:52px;min-height:52px;padding:0 12px}
+ :root{--header-h:52px}
+ .brand-mark{width:29px;height:29px}
+ .connection{font-size:8px;letter-spacing:0}
+ .workspace{height:calc(100dvh - var(--header-h));}
+ .search-card{top:10px;left:10px;right:10px;padding:7px 9px;gap:8px;min-height:52px}
+ .search-card input{font-size:16px!important;min-height:34px;padding:6px 0;line-height:1.2}
+ .search-submit{display:none}
+ .search-clear{font-size:22px;padding:3px 8px}
+ .map-tools{top:72px;right:10px;gap:6px}
+ .map-tool{width:38px;height:38px;border-radius:11px}
+ .sheet{left:0;right:0;bottom:0;height:38%;max-height:calc(100% - 118px);min-height:220px;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+ .sheet.collapsed{height:38%;min-height:220px}
+ .sheet.expanded{height:78%;max-height:calc(100% - 78px)}
+ .sheet-grabber{height:22px;min-height:22px}
+ .sheet-head{padding:0 14px 8px}
+ .eyebrow{font-size:8px;letter-spacing:1.15px}
+ .sheet-title{font-size:17px;margin:2px 0}
+ .sheet-subtitle{font-size:10px}
+ .stats{gap:7px;margin-top:8px}
+ .stat{padding:7px 9px;border-radius:11px}
+ .stat-label{font-size:7px;margin-bottom:3px}
+ .stat-value{font-size:16px}
+ .stat-note{font-size:8px}
+ .sheet-tabs{display:flex;gap:6px;min-height:48px;padding:0 12px 8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none}
+ .sheet-tabs .tab{flex:0 0 auto;min-height:39px;padding:9px 12px;font-size:10px;scroll-snap-align:start}
+ .saved-favorites{padding:7px 13px 2px}
+ .list-heading{padding:9px 14px 7px}
+ .list-heading strong{font-size:9px}
+ .list-heading span{font-size:9px}
+ .bus-list{min-height:80px;padding:0 10px 14px;gap:6px}
+ .bus-row{min-height:58px;padding:9px;gap:8px}
+ .bus-info strong{font-size:11px}
+ .bus-info small{font-size:9px}
+ .line-badge{width:44px;height:39px}
+ .empty-state{padding:18px 13px;font-size:11px}
+ .leaflet-bottom.leaflet-right{bottom:calc(38% + 12px)}
+ .sheet.expanded~.map-stage .leaflet-bottom.leaflet-right{bottom:78%}
+}
+@media(max-width:380px){
+ .sheet.collapsed{height:40%}
+ .sheet-tabs .tab{padding:8px 10px;font-size:9px}
+ .sheet-title{font-size:16px}
+}
+@media(max-height:720px) and (max-width:760px){
+ .sheet.collapsed{height:42%;min-height:205px}
+ .sheet-head .stats{display:none}
+ .sheet.expanded{height:80%}
+}
+
 </style>
 </head>
 <body>
@@ -528,7 +581,8 @@ async function loadData(){
   render();
  }catch(err){
   $('connection').textContent='SEM CONEXÃO';$('statusDot').style.color='var(--red)';$('updated').textContent='Falha ao atualizar';
-  if(!vehicles.length)$('busList').innerHTML='<div class="empty-state"><strong>Não foi possível carregar os ônibus.</strong><br>'+escapeHtml(err.message)+'<br><br>Tente atualizar em instantes.</div>';
+  $('listCount').textContent='Erro na consulta';
+  $('busList').innerHTML='<div class="empty-state"><strong>Não foi possível consultar o GPS agora.</strong><br>'+escapeHtml(err.message)+'<br><br>Confira sua conexão ou toque em atualizar para tentar novamente.</div>';
   console.error(err);
  }finally{$('refreshBtn').textContent='↻'}
 }
@@ -685,7 +739,7 @@ function render(){
   return;
  }
  const show=result.slice(0,100);
- list.innerHTML=!hasSearched?'<div class="empty-state"><strong>Seu mapa começa por aqui.</strong><br>Busque uma linha ou o código de um veículo para mostrar apenas o que você procura.</div>':show.length?show.map(v=>'<div class="bus-row '+(selectedVehicle===v.id?'selected':'')+'" data-id="'+escapeHtml(v.id)+'"><div class="line-badge '+(v.line.length>5?'long':'')+'">'+escapeHtml(v.line)+'</div><div class="bus-info"><strong>Veículo '+escapeHtml(v.id)+'</strong><small>'+escapeHtml(dateFmt(v.time))+' · '+(v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO'))+'</small></div><div class="bus-speed">'+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'</div><button class="favorite-btn '+(favorites.includes(v.line)?'active':'')+'" data-line="'+escapeHtml(v.line)+'" type="button" aria-label="Favoritar linha '+escapeHtml(v.line)+'">'+(favorites.includes(v.line)?'★':'☆')+'</button></div>').join(''):'<div class="empty-state">'+(mode==='fav'?'Você ainda não favoritou nenhuma linha. Toque na estrela de um ônibus para guardar sua linha.':mode==='near'?'Não encontramos veículos próximos neste momento.':'Nenhum veículo encontrado para essa busca.')+'</div>';
+ list.innerHTML=!hasSearched?'<div class="empty-state"><strong>Seu mapa começa por aqui.</strong><br>Busque uma linha ou o código de um veículo para mostrar apenas o que você procura.</div>':show.length?show.map(v=>'<div class="bus-row '+(selectedVehicle===v.id?'selected':'')+'" data-id="'+escapeHtml(v.id)+'"><div class="line-badge '+(v.line.length>5?'long':'')+'">'+escapeHtml(v.line)+'</div><div class="bus-info"><strong>Veículo '+escapeHtml(v.id)+'</strong><small>'+escapeHtml(dateFmt(v.time))+' · '+(v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO'))+'</small></div><div class="bus-speed">'+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'</div><button class="favorite-btn '+(favorites.includes(v.line)?'active':'')+'" data-line="'+escapeHtml(v.line)+'" type="button" aria-label="Favoritar linha '+escapeHtml(v.line)+'">'+(favorites.includes(v.line)?'★':'☆')+'</button></div>').join(''):'<div class="empty-state">'+(mode==='fav'?'Você ainda não favoritou nenhuma linha. Toque na estrela de um ônibus para guardar sua linha.':mode==='near'?'Não encontramos veículos próximos neste momento.':hasSearched?'A consulta foi concluída, mas não há ônibus transmitindo posição GPS para “'+escapeHtml(q)+'” neste momento. Isso não significa que a linha não exista. Tente novamente em instantes ou consulte a aba Linhas.':'Nenhum veículo encontrado.')+'</div>';
  list.querySelectorAll('.bus-row').forEach(el=>el.addEventListener('click',e=>{
   if(e.target.closest('.favorite-btn'))return;
   const v=result.find(x=>x.id===el.dataset.id);if(!v)return;
@@ -773,9 +827,11 @@ function runSearch(){
  if(!query){hasSearched=false;selectedVehicle=null;render();return;}
  hasSearched=true;mode='all';selectedLine=null;
  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode==='all'));
- render();
- $('busList').innerHTML='<div class="empty-state">Buscando ônibus…</div>';
- if(window.innerWidth<=760){$('sheet').classList.add('expanded');$('sheet').classList.remove('collapsed')}
+ $('listTitle').textContent='RESULTADOS DA BUSCA';
+ $('listCount').textContent='Atualizando…';
+ $('busList').innerHTML='<div class="empty-state"><strong>Buscando '+escapeHtml(query)+'…</strong><br>Consultando as posições GPS disponíveis.</div>';
+ // Não cobre o mapa automaticamente: o usuário pode expandir o painel quando quiser.
+ if(window.innerWidth<=760){$('sheet').classList.add('collapsed');$('sheet').classList.remove('expanded')}
  loadData();
 }
 $('searchForm').addEventListener('submit',e=>{e.preventDefault();if(searchDebounceTimer)clearTimeout(searchDebounceTimer);runSearch()});
