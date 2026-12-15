@@ -439,6 +439,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
  .sheet{max-height:calc(100% - 118px)}
 }
 
+
+.bus-cluster{width:42px;height:42px;display:grid;place-items:center;border:2px solid #160d19;border-radius:50%;background:#E83FA8;color:#160d19;font:800 12px/1 Manrope;box-shadow:0 3px 12px #0009}
 </style>
 </head>
 <body>
@@ -750,7 +752,35 @@ function normalizeText(value){return String(value||'').normalize('NFD').replace(
 function normalizeLine(value){return normalizeText(value).replace(/[^a-z0-9]/g,'')}
 function renderMarkers(){
  markers.clearLayers();
+ const zoom=map.getZoom();
+ const cellSize=zoom<12?72:zoom<14?58:46;
+ const buckets=new Map();
  filtered.forEach(v=>{
+  if(!Number.isFinite(v.lat)||!Number.isFinite(v.lon))return;
+  const point=map.latLngToContainerPoint([v.lat,v.lon]);
+  const key=Math.floor(point.x/cellSize)+':'+Math.floor(point.y/cellSize);
+  if(!buckets.has(key))buckets.set(key,[]);
+  buckets.get(key).push(v);
+ });
+ buckets.forEach(group=>{
+  if(group.length>1){
+   const lat=group.reduce((sum,v)=>sum+v.lat,0)/group.length;
+   const lon=group.reduce((sum,v)=>sum+v.lon,0)/group.length;
+   const count=group.length;
+   const icon=L.divIcon({className:'',html:'<div class="bus-cluster">'+count.toLocaleString('pt-BR')+'</div>',iconSize:[42,42],iconAnchor:[21,21]});
+   const cluster=L.marker([lat,lon],{icon,zIndexOffset:500});
+   cluster.on('click',()=>{
+    const bounds=L.latLngBounds(group.map(v=>[v.lat,v.lon]));
+    if(bounds.isValid())map.fitBounds(bounds,{padding:[48,48],maxZoom:17,animate:true});
+    if(map.getZoom()>=17){
+     const first=group[0];
+     if(first){map.setView([first.lat,first.lon],18,{animate:true});}
+    }
+   });
+   markers.addLayer(cluster);
+   return;
+  }
+  const v=group[0];
   const color=vehicleColor(v);
   const lineClass=v.line.length>5?'busicon long':'busicon';
   const heading=Number.isFinite(v.bearing)?'<span class="busicon-arrow" style="transform:rotate('+v.bearing+'deg)" aria-label="Sentido do deslocamento">↑</span>':'';
@@ -759,7 +789,6 @@ function renderMarkers(){
   const speedValue=Number.isFinite(v.speed)?Math.round(v.speed):'—';
   const updatedValue=escapeHtml(dateFmt(v.time));
   const direction=directionLabel(v.direction);
-
   const directionMarkup=direction?'<div class="rota-card-foot"><span>Sentido da viagem</span><strong>'+escapeHtml(direction)+'</strong></div>':'';
   const popup='<article class="rota-bus-card">'+
    '<div class="rota-card-top"><span class="rota-card-kicker">LINHA EM TEMPO REAL</span><span class="rota-card-live"><i></i> GPS</span></div>'+
