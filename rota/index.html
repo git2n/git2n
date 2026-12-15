@@ -413,6 +413,28 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 @media(max-width:380px){
  .sheet-tabs .tab{min-height:41px;padding:9px 10px;font-size:11px}
 }
+
+/* iPhone safe-area and header visibility fix */
+@media(max-width:760px){
+ :root{--header-h:54px}
+ html,body{min-height:100%;overflow:hidden}
+ .app-header{
+  position:relative;z-index:1200;display:flex!important;visibility:visible!important;
+  height:calc(var(--header-h) + env(safe-area-inset-top,0px));
+  min-height:calc(var(--header-h) + env(safe-area-inset-top,0px));
+  padding:env(safe-area-inset-top,0px) 12px 0;
+  padding-left:max(12px,env(safe-area-inset-left,0px));
+  padding-right:max(12px,env(safe-area-inset-right,0px));
+ }
+ .workspace{
+  height:calc(100dvh - var(--header-h) - env(safe-area-inset-top,0px));
+  min-height:0;
+ }
+ .map-stage{top:0;bottom:0}
+ .search-card{top:12px;left:12px;right:12px;max-width:none}
+ .sheet{max-height:calc(100% - 118px)}
+}
+
 </style>
 </head>
 <body>
@@ -662,7 +684,7 @@ function showRoute554(fit=true){
   routeLayer.addLayer(rioSul);routeLayer.addLayer(piabas);
   routeLayer.eachLayer(layer=>layer.bringToFront());
  }
- const bounds=routeLayer.getBounds();
+ const bounds=L.featureGroup(routeLayer.getLayers()).getBounds();
  if(fit&&bounds.isValid())map.fitBounds(bounds,{padding:[48,48],maxZoom:13,animate:true});
 }
 function showRouteForVehicle(vehicle){
