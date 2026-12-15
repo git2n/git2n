@@ -765,7 +765,7 @@ function renderMarkers(){
   const systemLabel=v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO');
   const speedValue=Number.isFinite(v.speed)?Math.round(v.speed):'—';
   const updatedValue=escapeHtml(dateFmt(v.time));
-  const direction=directionLabel(v.direction);
+
   const directionMarkup=direction?'<div class="rota-card-foot"><span>Sentido da viagem</span><strong>'+escapeHtml(direction)+'</strong></div>':'';
   const popup='<article class="rota-bus-card">'+
    '<div class="rota-card-top"><span class="rota-card-kicker">LINHA EM TEMPO REAL</span><span class="rota-card-live"><i></i> GPS</span></div>'+
