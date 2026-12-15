@@ -37,7 +37,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .workspace{height:calc(100dvh - var(--header-h));min-height:0;display:grid;grid-template-columns:360px minmax(0,1fr)}
 .map-stage{position:relative;min-width:0;min-height:0;background:#252930;isolation:isolate}
 #map{position:absolute;inset:0;width:100%;height:100%;background:#252930}
-.leaflet-container{background:#252930;font-family:'DM Sans',sans-serif}
+.leaflet-container{background:#252930;font-family:'DM Sans',sans-serif}\n/* Gestos no mapa: reservar o toque para os controles de pan/zoom do Leaflet. */\n.leaflet-container{touch-action:none;-webkit-user-select:none;user-select:none}
 .leaflet-tile-pane{filter:brightness(.76) invert(1) hue-rotate(180deg) saturate(.58) contrast(.94)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#1b0d20;color:var(--text);border:1px solid #4a2a50;box-shadow:0 12px 34px #000a}
 .leaflet-popup-content-wrapper{border-radius:18px;overflow:hidden;padding:0}
@@ -619,7 +619,7 @@ function dateFmt(v){if(!v)return 'Horário não informado';const d=new Date(v);r
 function directionLabel(value){const v=String(value??'').trim().toUpperCase();if(['I','IDA','OUTBOUND'].includes(v))return 'Ida';if(['V','VOLTA','INBOUND'].includes(v))return 'Volta';if(['C','CIRCULAR'].includes(v))return 'Circular';return '';}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initMap(){
- map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([-22.9068,-43.1729],11);
+ map=L.map('map',{zoomControl:false,preferCanvas:true,touchZoom:true,doubleClickZoom:true,tap:true,zoomAnimation:true}).setView([-22.9068,-43.1729],11);
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(map);
  L.control.zoom({position:'bottomright'}).addTo(map);
  markers=L.layerGroup().addTo(map);
