@@ -37,7 +37,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .workspace{height:calc(100dvh - var(--header-h));min-height:0;display:grid;grid-template-columns:360px minmax(0,1fr)}
 .map-stage{position:relative;min-width:0;min-height:0;background:#252930;isolation:isolate}
 #map{position:absolute;inset:0;width:100%;height:100%;background:#252930}
-.leaflet-container{background:#252930;font-family:'DM Sans',sans-serif}\n/* Gestos no mapa: reservar o toque para os controles de pan/zoom do Leaflet. */\n.leaflet-container{touch-action:none;-webkit-user-select:none;user-select:none}
+.leaflet-container{background:#252930;font-family:'DM Sans',sans-serif}
+/* Gestos no mapa: reservar o toque para os controles de pan/zoom do Leaflet. */
+.leaflet-container{touch-action:none;-webkit-user-select:none;user-select:none}
 .leaflet-tile-pane{filter:brightness(.76) invert(1) hue-rotate(180deg) saturate(.58) contrast(.94)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#1b0d20;color:var(--text);border:1px solid #4a2a50;box-shadow:0 12px 34px #000a}
 .leaflet-popup-content-wrapper{border-radius:18px;overflow:hidden;padding:0}
@@ -78,8 +80,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .map-caption strong{color:var(--text);font:700 11px Manrope;letter-spacing:.3px}
 .map-legend{position:absolute;z-index:500;left:18px;bottom:18px;display:flex;gap:12px;padding:9px 11px;border:1px solid #4a2a50;border-radius:11px;background:rgba(25,8,29,.9);font-size:10px;color:var(--soft);pointer-events:none}
 .map-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
-.busicon{min-width:34px;max-width:64px;padding:4px 6px;border:2px solid #17191e;border-radius:8px;background:var(--orange);color:#171719;text-align:center;font:800 10px/1.05 Manrope;box-shadow:0 3px 12px #0009;white-space:normal;overflow-wrap:anywhere}.busicon.long{font-size:8px;letter-spacing:-.25px}.busicon{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}.busicon-arrow{display:inline-block;flex:none;font:900 13px/1 Arial,sans-serif;transform-origin:50% 50%;text-shadow:0 1px 1px #fff8}.busicon.long{font-size:8px}.busicon.long .busicon-arrow{font-size:11px}
-.busicon{min-width:34px;max-width:64px;padding:4px 6px;border:2px solid #17191e;border-radius:8px;background:var(--orange);color:#171719;text-align:center;font:800 10px/1.05 Manrope;box-shadow:0 3px 12px #0009;white-space:normal;overflow-wrap:anywhere}.busicon.long{font-size:8px;letter-spacing:-.25px}.busicon{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}.busicon-arrow{display:inline-block;flex:none;font:900 13px/1 Arial,sans-serif;transform-origin:50% 50%;text-shadow:0 1px 1px #fff8}.busicon.long{font-size:8px}.busicon.long .busicon-arrow{font-size:11px}
+
+
+.busicon{min-width:34px;max-width:64px;padding:4px 6px;border:2px solid #17191e;border-radius:8px;background:var(--orange);color:#171719;text-align:center;font:800 10px/1.05 Manrope;box-shadow:0 3px 12px #0009;white-space:normal;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;gap:3px}.busicon.long{font-size:8px;letter-spacing:-.25px}.busicon-arrow{display:inline-block;flex:none;font:900 13px/1 Arial,sans-serif;transform-origin:50% 50%;text-shadow:0 1px 1px #fff8}.busicon.long .busicon-arrow{font-size:11px}
 .user-location{width:18px;height:18px;border:3px solid white;border-radius:50%;background:#438cff;box-shadow:0 0 0 7px #438cff33,0 2px 8px #0008}
 .user-radius{stroke:#E83FA8;stroke-width:1.5;stroke-opacity:.58;fill:#E83FA8;fill-opacity:.075;pointer-events:none}
 .sheet{position:relative;z-index:800;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line)}
