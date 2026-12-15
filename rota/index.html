@@ -473,7 +473,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
   <div id="map"></div>
   <form class="search-card" id="searchForm" role="search">
    <svg class="search-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
-   <input id="lineSearch" placeholder="Buscar linha ou veículo (ex.: 457)" autocomplete="off" aria-label="Buscar linha ou veículo">
+   <input id="lineSearch" placeholder="Buscar número da linha (ex.: 347)" autocomplete="off" aria-label="Buscar número da linha">
    <button class="search-clear" id="clearSearch" type="button" aria-label="Limpar busca">×</button>
    <button class="search-submit" type="submit">Buscar</button>
   </form>
@@ -756,8 +756,8 @@ function renderMarkers(){
   const direction=directionLabel(v.direction);
   const directionMarkup=direction?'<div class="rota-card-foot"><span>Sentido da viagem</span><strong>'+escapeHtml(direction)+'</strong></div>':'';
   const popup='<article class="rota-bus-card">'+
-   '<div class="rota-card-top"><span class="rota-card-kicker">DETALHES DO VEÍCULO</span><span class="rota-card-live"><i></i> GPS</span></div>'+
-   '<div class="rota-card-main"><div class="rota-card-line">'+escapeHtml(v.line)+'</div><div class="rota-card-vehicle"><span class="rota-card-label">VEÍCULO</span><strong>'+escapeHtml(v.id)+'</strong><span class="rota-card-system">'+systemLabel+'</span></div></div>'+
+   '<div class="rota-card-top"><span class="rota-card-kicker">LINHA EM TEMPO REAL</span><span class="rota-card-live"><i></i> GPS</span></div>'+
+   '<div class="rota-card-main"><div class="rota-card-line">'+escapeHtml(v.line)+'</div><div class="rota-card-vehicle"><span class="rota-card-label">LINHA</span><strong>'+systemLabel+'</strong></div></div>'+
    '<div class="rota-card-details"><div class="rota-card-detail speed"><span>VELOCIDADE</span><strong>'+speedValue+' <small>km/h</small></strong></div><div class="rota-card-detail"><span>ATUALIZADO ÀS</span><strong>'+updatedValue+'</strong></div></div>'+
    (directionMarkup||'<div class="rota-card-foot"><span>Posição informada pelo GPS</span><strong>ROTA</strong></div>')+
   '</article>';
@@ -786,7 +786,7 @@ function render(){
  const inViewport=v=>map&&map.getBounds().contains([v.lat,v.lon]);
  let result=mode==='plan'?[]:mode==='lines'?(selectedLine?vehicles.filter(v=>normalizeLine(v.line)===normalizeLine(selectedLine)):[]):mode==='near'&&userCoords
   ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&distanceKm(userCoords,v)<=5)
-  :hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&(v.line.toLowerCase().includes(q)||v.id.toLowerCase().includes(q))):mode==='all'
+  :hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&normalizeLine(v.line).includes(normalizeLine(q))):mode==='all'
    ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&(userCoords?distanceKm(userCoords,v)<=MAP_NEARBY_RADIUS_KM:inViewport(v)))
    :[];
  if(mode==='near'&&userCoords)result.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b));
@@ -812,7 +812,7 @@ function render(){
   return;
  }
  const show=result.slice(0,100);
- list.innerHTML=!hasSearched?(show.length?'<div class="empty-state">Mostrando ônibus '+('em um raio de até 3 km da sua localização.')+'</div>':'<div class="empty-state"><strong>Nenhum ônibus encontrado nesta área.</strong><br>'+'Não há posições GPS disponíveis em um raio de 3 km neste momento.'+'</div>'):show.length?show.map(v=>'<div class="bus-row '+(selectedVehicle===v.id?'selected':'')+'" data-id="'+escapeHtml(v.id)+'"><div class="line-badge '+(v.line.length>5?'long':'')+'">'+escapeHtml(v.line)+'</div><div class="bus-info"><strong>Veículo '+escapeHtml(v.id)+'</strong><small>'+escapeHtml(dateFmt(v.time))+' · '+(v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO'))+'</small></div><div class="bus-speed">'+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'</div><button class="favorite-btn '+(favorites.includes(v.line)?'active':'')+'" data-line="'+escapeHtml(v.line)+'" type="button" aria-label="Favoritar linha '+escapeHtml(v.line)+'">'+(favorites.includes(v.line)?'★':'☆')+'</button></div>').join(''):'<div class="empty-state">'+(mode==='fav'?'Você ainda não favoritou nenhuma linha. Toque na estrela de um ônibus para guardar sua linha.':mode==='near'?'Não encontramos veículos próximos neste momento.':hasSearched?'A consulta foi concluída, mas não há ônibus transmitindo posição GPS para “'+escapeHtml(q)+'” neste momento. Isso não significa que a linha não exista. Tente novamente em instantes ou consulte a aba Linhas.':'Nenhum veículo encontrado.')+'</div>';
+ list.innerHTML=!hasSearched?(show.length?'<div class="empty-state">Mostrando ônibus '+('em um raio de até 3 km da sua localização.')+'</div>':'<div class="empty-state"><strong>Nenhum ônibus encontrado nesta área.</strong><br>'+'Não há posições GPS disponíveis em um raio de 3 km neste momento.'+'</div>'):show.length?show.map(v=>'<div class="bus-row '+(selectedVehicle===v.id?'selected':'')+'" data-id="'+escapeHtml(v.id)+'"><div class="line-badge '+(v.line.length>5?'long':'')+'">'+escapeHtml(v.line)+'</div><div class="bus-info"><strong>Linha '+escapeHtml(v.line)+'</strong><small>'+escapeHtml(dateFmt(v.time))+' · '+(v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO'))+'</small></div><div class="bus-speed">'+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'</div><button class="favorite-btn '+(favorites.includes(v.line)?'active':'')+'" data-line="'+escapeHtml(v.line)+'" type="button" aria-label="Favoritar linha '+escapeHtml(v.line)+'">'+(favorites.includes(v.line)?'★':'☆')+'</button></div>').join(''):'<div class="empty-state">'+(mode==='fav'?'Você ainda não favoritou nenhuma linha. Toque na estrela para guardar uma linha.':mode==='near'?'Não encontramos veículos próximos neste momento.':hasSearched?'Não encontramos ônibus com GPS ativo para a linha “'+escapeHtml(q)+'” neste momento. A linha pode continuar existindo e operando. Consulte a aba Linhas ou tente novamente em instantes.':'Nenhum veículo encontrado.')+'</div>';
  list.querySelectorAll('.bus-row').forEach(el=>el.addEventListener('click',e=>{
   if(e.target.closest('.favorite-btn'))return;
   const v=result.find(x=>x.id===el.dataset.id);if(!v)return;
@@ -987,7 +987,7 @@ function runSearch(){
  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode==='all'));
  $('listTitle').textContent='RESULTADOS DA BUSCA';
  $('listCount').textContent='Atualizando…';
- $('busList').innerHTML='<div class="empty-state"><strong>Buscando '+escapeHtml(query)+'…</strong><br>Consultando as posições GPS disponíveis.</div>';
+ $('busList').innerHTML='<div class="empty-state"><strong>Buscando a linha '+escapeHtml(query)+'…</strong><br>Consultando os ônibus que operam nessa linha.</div>';
  // Não cobre o mapa automaticamente: o usuário pode expandir o painel quando quiser.
  if(window.innerWidth<=760){$('sheet').classList.add('collapsed');$('sheet').classList.remove('expanded')}
  loadData();
