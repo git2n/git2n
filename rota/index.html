@@ -78,7 +78,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .map-caption strong{color:var(--text);font:700 11px Manrope;letter-spacing:.3px}
 .map-legend{position:absolute;z-index:500;left:18px;bottom:18px;display:flex;gap:12px;padding:9px 11px;border:1px solid #4a2a50;border-radius:11px;background:rgba(25,8,29,.9);font-size:10px;color:var(--soft);pointer-events:none}
 .map-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
-.busicon{min-width:34px;max-width:64px;padding:4px 6px;border:2px solid #17191e;border-radius:8px;background:var(--orange);color:#171719;text-align:center;font:800 10px/1.05 Manrope;box-shadow:0 3px 12px #0009;white-space:normal;overflow-wrap:anywhere}.busicon.long{font-size:8px;letter-spacing:-.25px}.busicon{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}.busicon-arrow{display:inline-block;flex:none;font:900 13px/1 Arial,sans-serif;transform-origin:50% 50%;text-shadow:0 1px 1px #fff8}.busicon.long{font-size:8px}.busicon.long .busicon-arrow{font-size:11px}
+.busicon{min-width:34px;max-width:64px;padding:4px 6px;border:2px solid #17191e;border-radius:8px;background:var(--orange);color:#171719;text-align:center;font:800 10px/1.05 Manrope;box-shadow:0 3px 12px #0009;white-space:normal;overflow-wrap:anywhere}.busicon.long{font-size:8px;letter-spacing:-.25px}
+.busicon.direction-tag{width:86px;max-width:86px;min-width:86px;padding:5px 7px 6px;border:2px solid #17191e;border-radius:10px;display:flex;flex-direction:column;gap:1px;box-shadow:0 3px 12px #0009;white-space:normal;overflow:visible}
+.busicon.direction-tag.ida{background:#49d6a0;color:#07140f}
+.busicon.direction-tag.volta{background:#ffc95e;color:#191207}
+.busicon-direction{display:flex;align-items:center;justify-content:space-between;font:700 9px/1 Manrope;letter-spacing:.35px}
+.busicon-direction b{font:900 17px/1 Arial,sans-serif}
+.busicon.direction-tag strong{display:block;font:800 18px/1 Manrope;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.busicon{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}.busicon-arrow{display:inline-block;flex:none;font:900 13px/1 Arial,sans-serif;transform-origin:50% 50%;text-shadow:0 1px 1px #fff8}.busicon.long{font-size:8px}.busicon.long .busicon-arrow{font-size:11px}
 .user-location{width:18px;height:18px;border:3px solid white;border-radius:50%;background:#438cff;box-shadow:0 0 0 7px #438cff33,0 2px 8px #0008}
 .user-radius{stroke:#E83FA8;stroke-width:1.5;stroke-opacity:.58;fill:#E83FA8;fill-opacity:.075;pointer-events:none}
 .sheet{position:relative;z-index:800;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line)}
@@ -748,9 +755,13 @@ function renderMarkers(){
  markers.clearLayers();
  filtered.forEach(v=>{
   const color=vehicleColor(v);
-  const lineClass=v.line.length>5?'busicon long':'busicon';
-  const heading=Number.isFinite(v.bearing)?'<span class="busicon-arrow" style="transform:rotate('+v.bearing+'deg)" aria-label="Sentido do deslocamento">↑</span>':'';
-  const icon=L.divIcon({className:'',html:'<div class="'+lineClass+'" style="background:'+color+'">'+heading+'<span>'+escapeHtml(v.line)+'</span></div>',iconSize:null,iconAnchor:[20,14]});
+  const direction=directionLabel(v.direction);
+  const directionClass=direction==='Ida'?' ida':direction==='Volta'?' volta':'';
+  const directionArrow=direction==='Ida'?'→':direction==='Volta'?'←':Number.isFinite(v.bearing)?'↑':'';
+  const markerHtml=direction
+   ?'<div class="busicon direction-tag'+directionClass+'"><div class="busicon-direction"><span>'+direction.toUpperCase()+'</span><b aria-hidden="true">'+directionArrow+'</b></div><strong>'+escapeHtml(v.line)+'</strong></div>'
+   :'<div class="'+(v.line.length>5?'busicon long':'busicon')+'" style="background:'+color+'">'+(Number.isFinite(v.bearing)?'<span class="busicon-arrow" style="transform:rotate('+v.bearing+'deg)" aria-label="Sentido do deslocamento">↑</span>':'')+'<span>'+escapeHtml(v.line)+'</span></div>';
+  const icon=L.divIcon({className:'',html:markerHtml,iconSize:null,iconAnchor:[40,27]});
   const systemLabel=v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO');
   const speedValue=Number.isFinite(v.speed)?Math.round(v.speed):'—';
   const updatedValue=escapeHtml(dateFmt(v.time));
