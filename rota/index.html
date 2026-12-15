@@ -753,17 +753,19 @@ function normalizeLine(value){return normalizeText(value).replace(/[^a-z0-9]/g,'
 function renderMarkers(){
  markers.clearLayers();
  const zoom=map.getZoom();
- const cellSize=zoom<12?72:zoom<14?58:46;
+ const shouldCluster=zoom<12;
+ const cellSize=72;
  const buckets=new Map();
  filtered.forEach(v=>{
   if(!Number.isFinite(v.lat)||!Number.isFinite(v.lon))return;
+  if(!shouldCluster){buckets.set('vehicle:'+v.id,[v]);return;}
   const point=map.latLngToContainerPoint([v.lat,v.lon]);
   const key=Math.floor(point.x/cellSize)+':'+Math.floor(point.y/cellSize);
   if(!buckets.has(key))buckets.set(key,[]);
   buckets.get(key).push(v);
  });
  buckets.forEach(group=>{
-  if(group.length>1){
+  if(shouldCluster&&group.length>1){
    const lat=group.reduce((sum,v)=>sum+v.lat,0)/group.length;
    const lon=group.reduce((sum,v)=>sum+v.lon,0)/group.length;
    const count=group.length;
