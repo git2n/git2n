@@ -785,7 +785,9 @@ function renderMarkers(){
   const v=group[0];
   const color=vehicleColor(v);
   const lineClass=v.line.length>5?'busicon long':'busicon';
-  const heading=Number.isFinite(v.bearing)?'<span class="busicon-arrow" style="transform:rotate('+v.bearing+'deg)" aria-label="Sentido do deslocamento">↑</span>':'';
+  const routeDirection=directionLabel(v.direction);
+  const fixedArrow=routeDirection==='Ida'?'→':routeDirection==='Volta'?'←':'';
+  const heading=fixedArrow?'<span class="busicon-arrow" aria-label="'+routeDirection+'">'+fixedArrow+'</span>':'';
   const icon=L.divIcon({className:'',html:'<div class="'+lineClass+'" style="background:'+color+'">'+heading+'<span>'+escapeHtml(v.line)+'</span></div>',iconSize:null,iconAnchor:[20,14]});
   const systemLabel=v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO');
   const speedValue=Number.isFinite(v.speed)?Math.round(v.speed):'—';
