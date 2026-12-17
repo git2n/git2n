@@ -490,7 +490,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
    <button class="map-tool" id="refreshBtn" type="button" aria-label="Atualizar ônibus" title="Atualizar dados">↻</button>
   </div>
   <div class="map-caption"><strong>MAPA AO VIVO</strong> · RIO DE JANEIRO</div>
-  <div class="map-legend"><span><i style="background:#E83FA8"></i>Veículo</span><span><i style="background:#49d69a"></i>Em movimento</span><span><i style="background:#ffc45c"></i>Parado/lento</span></div>
+  
  </section>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -666,7 +666,7 @@ async function loadData(){
  }finally{$('refreshBtn').textContent='↻'}
 }
 function distanceKm(a,b){const rad=x=>x*Math.PI/180;const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
-function vehicleColor(v){return !Number.isFinite(v.speed)?'#E83FA8':v.speed<20?'#ffc45c':'#49d69a'}
+function vehicleColor(v){const direction=directionLabel(v.direction);return direction==='Ida'?'#49d69a':direction==='Volta'?'#ffc45c':'#E83FA8'}
 
 function decodeRoutePolyline(encoded,precision=5){
  let index=0,lat=0,lon=0,coords=[],factor=Math.pow(10,precision);
