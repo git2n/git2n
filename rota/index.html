@@ -441,6 +441,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 
 
 .bus-cluster{width:42px;height:42px;display:grid;place-items:center;border:2px solid #160d19;border-radius:50%;background:#E83FA8;color:#160d19;font:800 12px/1 Manrope;box-shadow:0 3px 12px #0009}
+
+.cluster-popup{min-width:230px;color:#21151f;font-family:Manrope,sans-serif}
+.cluster-popup header{display:flex;flex-direction:column;gap:4px;padding:2px 2px 10px}
+.cluster-popup header strong{font-size:13px;font-weight:800}
+.cluster-popup header small{font-size:10px;color:#716674}
+.cluster-options{display:flex;flex-direction:column;gap:5px;max-height:260px;overflow:auto}
+.cluster-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:9px 10px;border:1px solid #dfd2df;border-radius:9px;background:#f8f1f8;color:#21151f;text-align:left}
+.cluster-option-main{display:flex;flex-direction:column;gap:3px}
+.cluster-option-main strong{font-size:12px;font-weight:800}
+.cluster-option-main small,.cluster-option-speed{font-size:10px;color:#6c5b6c}
+.cluster-option-speed{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -630,6 +641,7 @@ function initMap(){
  L.control.zoom({position:'bottomright'}).addTo(map);
  markers=L.layerGroup().addTo(map);
  routeLayer=L.layerGroup().addTo(map);
+ map.on('zoomend moveend',()=>{if(markers&&filtered.length)renderMarkers()});
  // O mapa mantém o raio inicial de proximidade; movimentar/zoom não altera o filtro.
 }
 function mergeIncoming(incoming){
@@ -771,13 +783,26 @@ function renderMarkers(){
    const count=group.length;
    const icon=L.divIcon({className:'',html:'<div class="bus-cluster">'+count.toLocaleString('pt-BR')+'</div>',iconSize:[42,42],iconAnchor:[21,21]});
    const cluster=L.marker([lat,lon],{icon,zIndexOffset:500});
-   cluster.on('click',()=>{
-    const bounds=L.latLngBounds(group.map(v=>[v.lat,v.lon]));
-    if(bounds.isValid())map.fitBounds(bounds,{padding:[48,48],maxZoom:17,animate:true});
-    if(map.getZoom()>=17){
-     const first=group[0];
-     if(first){map.setView([first.lat,first.lon],18,{animate:true});}
-    }
+   const optionsHtml=group.slice().sort((a,b)=>a.line.localeCompare(b.line,'pt-BR',{numeric:true})||String(a.direction||'').localeCompare(String(b.direction||''))).map((v,index)=>{
+    const dir=directionLabel(v.direction);
+    const speed=Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'Velocidade indisponível';
+    return '<button type="button" class="cluster-option" data-index="'+index+'"><span class="cluster-option-main"><strong>Linha '+escapeHtml(v.line)+'</strong><small>'+(dir?escapeHtml(dir):'Sentido não informado')+'</small></span><span class="cluster-option-speed">'+speed+'</span></button>';
+   }).join('');
+   const popupHtml='<section class="cluster-popup"><header><strong>'+count.toLocaleString('pt-BR')+' ônibus neste ponto</strong><small>Escolha uma linha para ver o veículo no mapa</small></header><div class="cluster-options">'+optionsHtml+'</div></section>';
+   cluster.bindPopup(popupHtml,{maxWidth:300,minWidth:250,closeButton:true});
+   cluster.on('popupopen',event=>{
+    const root=event.popup.getElement();
+    root?.querySelectorAll('.cluster-option').forEach(button=>button.addEventListener('click',()=>{
+     const chosen=group[Number(button.dataset.index)];
+     if(!chosen)return;
+     selectedVehicle=chosen.id;
+     cluster.closePopup();
+     map.setView([chosen.lat,chosen.lon],Math.max(14,map.getZoom()+2),{animate:false});
+     renderMarkers();
+     const selectedMarker=markers.getLayers().find(layer=>layer._rotaVehicleId===chosen.id);
+     if(selectedMarker){selectedMarker.openPopup();showRouteForVehicle(chosen)}
+     highlightSelected();
+    }));
    });
    markers.addLayer(cluster);
    return;
@@ -801,6 +826,7 @@ function renderMarkers(){
    (directionMarkup||'<div class="rota-card-foot"><span>Posição informada pelo GPS</span><strong>ROTA</strong></div>')+
   '</article>';
   const marker=L.marker([v.lat,v.lon],{icon}).bindPopup(popup,{maxWidth:280,closeButton:true});
+  marker._rotaVehicleId=v.id;
   marker.on('click',()=>{selectedVehicle=v.id;highlightSelected();showRouteForVehicle(v)});
   markers.addLayer(marker);
  });
