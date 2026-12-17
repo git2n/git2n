@@ -440,7 +440,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 }
 
 
-.bus-cluster{width:42px;height:42px;display:grid;place-items:center;border:2px solid #160d19;border-radius:50%;background:#E83FA8;color:#160d19;font:800 12px/1 Manrope;box-shadow:0 3px 12px #0009}
+.bus-cluster{width:34px;height:34px;display:grid;place-items:center;border:2px solid #E83FA8;border-radius:50%;background:#1b0d20;color:#F7B6DE;font:800 11px/1 Manrope;box-shadow:0 2px 8px #0008}
 
 .cluster-popup{min-width:230px;color:#21151f;font-family:Manrope,sans-serif}
 .cluster-popup header{display:flex;flex-direction:column;gap:4px;padding:2px 2px 10px}
@@ -507,7 +507,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 'use strict';
 const API_PATH='/api/sppo';
 const STALE_AFTER_MS=5*60*1000;
-let map,markers,vehicles=[],filtered=[],favorites=readFavorites(),mode='all',userMarker=null,userRadiusCircle=null,userCoords=null,hasSearched=false,selectedVehicle=null;
+let map,markers,vehicles=[],filtered=[],favorites=readFavorites(),mode='all',userMarker=null,userRadiusCircle=null,userCoords=null,hasSearched=false,selectedVehicle=null,clusterSelectionIds=null;
 const MAP_NEARBY_RADIUS_KM=3;
 let mapViewportTrackingReady=false;
 let deferredInstallPrompt=null;
@@ -641,7 +641,7 @@ function initMap(){
  L.control.zoom({position:'bottomright'}).addTo(map);
  markers=L.layerGroup().addTo(map);
  routeLayer=L.layerGroup().addTo(map);
- map.on('zoomend moveend',()=>{if(markers&&filtered.length)renderMarkers()});
+ map.on('zoomend moveend',()=>{if(clusterSelectionIds&&map.getZoom()<15){clusterSelectionIds=null;render();return;}if(markers&&filtered.length)renderMarkers()});
  // O mapa mantém o raio inicial de proximidade; movimentar/zoom não altera o filtro.
 }
 function mergeIncoming(incoming){
@@ -765,7 +765,7 @@ function normalizeLine(value){return normalizeText(value).replace(/[^a-z0-9]/g,'
 function renderMarkers(){
  markers.clearLayers();
  const zoom=map.getZoom();
- const shouldCluster=zoom<12;
+ const shouldCluster=zoom<15&&!clusterSelectionIds;
  const cellSize=72;
  const buckets=new Map();
  filtered.forEach(v=>{
@@ -781,28 +781,13 @@ function renderMarkers(){
    const lat=group.reduce((sum,v)=>sum+v.lat,0)/group.length;
    const lon=group.reduce((sum,v)=>sum+v.lon,0)/group.length;
    const count=group.length;
-   const icon=L.divIcon({className:'',html:'<div class="bus-cluster">'+count.toLocaleString('pt-BR')+'</div>',iconSize:[42,42],iconAnchor:[21,21]});
+   const icon=L.divIcon({className:'',html:'<div class="bus-cluster">'+count.toLocaleString('pt-BR')+'</div>',iconSize:[34,34],iconAnchor:[17,17]});
    const cluster=L.marker([lat,lon],{icon,zIndexOffset:500});
-   const optionsHtml=group.slice().sort((a,b)=>a.line.localeCompare(b.line,'pt-BR',{numeric:true})||String(a.direction||'').localeCompare(String(b.direction||''))).map((v,index)=>{
-    const dir=directionLabel(v.direction);
-    const speed=Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'Velocidade indisponível';
-    return '<button type="button" class="cluster-option" data-index="'+index+'"><span class="cluster-option-main"><strong>Linha '+escapeHtml(v.line)+'</strong><small>'+(dir?escapeHtml(dir):'Sentido não informado')+'</small></span><span class="cluster-option-speed">'+speed+'</span></button>';
-   }).join('');
-   const popupHtml='<section class="cluster-popup"><header><strong>'+count.toLocaleString('pt-BR')+' ônibus neste ponto</strong><small>Escolha uma linha para ver o veículo no mapa</small></header><div class="cluster-options">'+optionsHtml+'</div></section>';
-   cluster.bindPopup(popupHtml,{maxWidth:300,minWidth:250,closeButton:true});
-   cluster.on('popupopen',event=>{
-    const root=event.popup.getElement();
-    root?.querySelectorAll('.cluster-option').forEach(button=>button.addEventListener('click',()=>{
-     const chosen=group[Number(button.dataset.index)];
-     if(!chosen)return;
-     selectedVehicle=chosen.id;
-     cluster.closePopup();
-     map.setView([chosen.lat,chosen.lon],Math.max(14,map.getZoom()+2),{animate:false});
-     renderMarkers();
-     const selectedMarker=markers.getLayers().find(layer=>layer._rotaVehicleId===chosen.id);
-     if(selectedMarker){selectedMarker.openPopup();showRouteForVehicle(chosen)}
-     highlightSelected();
-    }));
+   cluster.on('click',()=>{
+    clusterSelectionIds=new Set(group.map(v=>v.id));
+    selectedVehicle=null;
+    map.setView([lat,lon],15,{animate:true});
+    render();
    });
    markers.addLayer(cluster);
    return;
@@ -834,6 +819,7 @@ function renderMarkers(){
 }
 function highlightSelected(){document.querySelectorAll('.bus-row').forEach(el=>el.classList.toggle('selected',el.dataset.id===selectedVehicle))}
 function setMode(next){
+ clusterSelectionIds=null;
  mode=next;
  if(next==='near')hasSearched=true;
  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.mode===next));
@@ -855,12 +841,13 @@ function render(){
    ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&(userCoords?distanceKm(userCoords,v)<=MAP_NEARBY_RADIUS_KM:inViewport(v)))
    :[];
  if(mode==='near'&&userCoords)result.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b));
+ if(clusterSelectionIds)result=result.filter(v=>clusterSelectionIds.has(v.id));
  filtered=result;
  if(hasSearched&&isLine554(q))showRoute554(true);else if(routeLayer&&routeLayer.getLayers().length)routeLayer.clearLayers();
  $('total').textContent=(hasSearched||mode==='near'||mode==='all')?result.length.toLocaleString('pt-BR'):'—';
  $('lines').textContent=(hasSearched||mode==='near'||mode==='all')?new Set(result.map(v=>v.line)).size.toLocaleString('pt-BR'):'—';
  $('listCount').textContent=result.length.toLocaleString('pt-BR')+' veículos';
- $('listTitle').textContent=mode==='lines'?'LINHAS DE ÔNIBUS':mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='plan'?'PLANEJAMENTO DE ROTA':hasSearched?'RESULTADOS DA BUSCA':'ÔNIBUS A ATÉ 3 KM';
+ $('listTitle').textContent=clusterSelectionIds?'ÔNIBUS NESTA REGIÃO':mode==='lines'?'LINHAS DE ÔNIBUS':mode==='fav'?'SUAS LINHAS FAVORITAS':mode==='near'?'VEÍCULOS MAIS PRÓXIMOS':mode==='plan'?'PLANEJAMENTO DE ROTA':hasSearched?'RESULTADOS DA BUSCA':'ÔNIBUS A ATÉ 3 KM';
  renderMarkers();
  const list=$('busList');
  if(mode==='plan'){renderPlanner();return;}
@@ -877,7 +864,7 @@ function render(){
   return;
  }
  const show=result.slice(0,100);
- list.innerHTML=!hasSearched?(show.length?'<div class="empty-state">Mostrando ônibus '+('em um raio de até 3 km da sua localização.')+'</div>':'<div class="empty-state"><strong>Nenhum ônibus encontrado nesta área.</strong><br>'+'Não há posições GPS disponíveis em um raio de 3 km neste momento.'+'</div>'):show.length?show.map(v=>'<div class="bus-row '+(selectedVehicle===v.id?'selected':'')+'" data-id="'+escapeHtml(v.id)+'"><div class="line-badge '+(v.line.length>5?'long':'')+'">'+escapeHtml(v.line)+'</div><div class="bus-info"><strong>Linha '+escapeHtml(v.line)+'</strong><small>'+escapeHtml(dateFmt(v.time))+' · '+(v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO'))+'</small></div><div class="bus-speed">'+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'</div><button class="favorite-btn '+(favorites.includes(v.line)?'active':'')+'" data-line="'+escapeHtml(v.line)+'" type="button" aria-label="Favoritar linha '+escapeHtml(v.line)+'">'+(favorites.includes(v.line)?'★':'☆')+'</button></div>').join(''):'<div class="empty-state">'+(mode==='fav'?'Você ainda não favoritou nenhuma linha. Toque na estrela para guardar uma linha.':mode==='near'?'Não encontramos veículos próximos neste momento.':hasSearched?'Não encontramos ônibus com GPS ativo para a linha “'+escapeHtml(q)+'” neste momento. A linha pode continuar existindo e operando. Consulte a aba Linhas ou tente novamente em instantes.':'Nenhum veículo encontrado.')+'</div>';
+ list.innerHTML=(!hasSearched&&!clusterSelectionIds)?(show.length?'<div class="empty-state">Mostrando ônibus '+('em um raio de até 3 km da sua localização.')+'</div>':'<div class="empty-state"><strong>Nenhum ônibus encontrado nesta área.</strong><br>'+'Não há posições GPS disponíveis em um raio de 3 km neste momento.'+'</div>'):show.length?show.map(v=>'<div class="bus-row '+(selectedVehicle===v.id?'selected':'')+'" data-id="'+escapeHtml(v.id)+'"><div class="line-badge '+(v.line.length>5?'long':'')+'">'+escapeHtml(v.line)+'</div><div class="bus-info"><strong>Linha '+escapeHtml(v.line)+'</strong><small>'+escapeHtml(dateFmt(v.time))+' · '+(v.mode==='brt'?'BRT':(v.system==='rio'?'RIO':'SPPO'))+'</small></div><div class="bus-speed">'+(Number.isFinite(v.speed)?Math.round(v.speed)+' km/h':'—')+'</div><button class="favorite-btn '+(favorites.includes(v.line)?'active':'')+'" data-line="'+escapeHtml(v.line)+'" type="button" aria-label="Favoritar linha '+escapeHtml(v.line)+'">'+(favorites.includes(v.line)?'★':'☆')+'</button></div>').join(''):'<div class="empty-state">'+(mode==='fav'?'Você ainda não favoritou nenhuma linha. Toque na estrela para guardar uma linha.':mode==='near'?'Não encontramos veículos próximos neste momento.':hasSearched?'Não encontramos ônibus com GPS ativo para a linha “'+escapeHtml(q)+'” neste momento. A linha pode continuar existindo e operando. Consulte a aba Linhas ou tente novamente em instantes.':'Nenhum veículo encontrado.')+'</div>';
  list.querySelectorAll('.bus-row').forEach(el=>el.addEventListener('click',e=>{
   if(e.target.closest('.favorite-btn'))return;
   const v=result.find(x=>x.id===el.dataset.id);if(!v)return;
@@ -1046,6 +1033,7 @@ $('sheetGrabber').addEventListener('touchend',e=>{
 },{passive:true});
 let searchDebounceTimer=null;
 function runSearch(){
+ clusterSelectionIds=null;
  const query=$('lineSearch').value.trim();
  if(!query){hasSearched=false;selectedVehicle=null;render();return;}
  hasSearched=true;mode='all';selectedLine=null;
