@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 500">
+<defs><linearGradient id="warm" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff5b18"/><stop offset="1" stop-color="#de2f1c"/></linearGradient></defs>
+<g transform="translate(0,-10)"><rect x="12" y="8" width="470" height="470" rx="105" fill="#080c1d"/><path d="M130 95h142c92 0 143 44 143 126 0 62-29 103-86 119l91 74H293l-98-90h-20v90h-45V95zm145 268c40 0 61-17 61-51s-21-51-61-51h-100v102h100z" fill="#fafafc"/><path d="M72 354h119l114 92H140z" fill="url(#warm)"/></g>
+<text x="555" y="350" font-family="Arial,Helvetica,sans-serif" font-size="280" font-weight="800" letter-spacing="12" fill="#080c1d">ROTA</text>
+</svg>
