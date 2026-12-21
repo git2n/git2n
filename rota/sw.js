@@ -1,4 +1,4 @@
-const CACHE_NAME = "rota-shell-v18";
+const CACHE_NAME = "rota-shell-v19";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
