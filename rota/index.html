@@ -491,10 +491,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
   <div class="transport-filters" id="transportFilters" role="group" aria-label="Filtrar tipo de transporte">
    <button type="button" class="transport-chip active" data-transport="all" aria-pressed="true">Todos</button>
    <button type="button" class="transport-chip" data-transport="brt" aria-pressed="false">BRT</button>
-   <button type="button" class="transport-chip unavailable" disabled title="Integração com a fonte de GPS intermunicipal ainda não disponível">Intermunicipal</button>
    <button type="button" class="transport-chip" data-transport="frescao" aria-pressed="false">Frescão</button>
-   <button type="button" class="transport-chip unavailable" disabled title="A fonte GPS atual não identifica o serviço expresso separadamente">Expressos</button>
-   <button type="button" class="transport-chip unavailable" disabled title="A fonte GPS atual não identifica o serviço parador separadamente">Paradores</button>
+   <span class="transport-chip unavailable" aria-disabled="true" title="Integração com a fonte de GPS intermunicipal ainda não disponível">Intermunicipal · em breve</span>
+   <span class="transport-chip unavailable" aria-disabled="true" title="Classificação das linhas expressas em validação">Expressos · em breve</span>
+   <span class="transport-chip unavailable" aria-disabled="true" title="Classificação das linhas paradoras em validação">Paradores · em breve</span>
   </div>
   <div class="map-tools">
    <button class="map-tool" id="locBtn" type="button" aria-label="Minha localização" title="Minha localização">◎</button>
@@ -852,12 +852,13 @@ function render(){
  const tabs=document.querySelector('.sheet-tabs');if(tabs)tabs.classList.remove('disabled');
  const q=$('lineSearch').value.trim().toLowerCase();
  const inViewport=v=>map&&map.getBounds().contains([v.lat,v.lon]);
- let result=mode==='plan'?[]:mode==='lines'?(selectedLine?vehicles.filter(v=>normalizeLine(v.line)===normalizeLine(selectedLine)):[]):mode==='near'&&userCoords
-  ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&distanceKm(userCoords,v)<=5)
-  :hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&normalizeLine(v.line).includes(normalizeLine(q))):mode==='all'
-   ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&(userCoords?distanceKm(userCoords,v)<=MAP_NEARBY_RADIUS_KM:inViewport(v)))
-   :[];
- if(transportTypeFilter!=='all')result=result.filter(v=>transportType(v)===transportTypeFilter);
+ let result=mode==='plan'?[]:mode==='lines'?(selectedLine?vehicles.filter(v=>normalizeLine(v.line)===normalizeLine(selectedLine)):[]):transportTypeFilter!=='all'
+  ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&transportType(v)===transportTypeFilter)
+  :mode==='near'&&userCoords
+   ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&distanceKm(userCoords,v)<=5)
+   :hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&normalizeLine(v.line).includes(normalizeLine(q))):mode==='all'
+    ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&(userCoords?distanceKm(userCoords,v)<=MAP_NEARBY_RADIUS_KM:inViewport(v)))
+    :[];
  if(mode==='near'&&userCoords)result.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b));
  if(clusterSelectionIds)result=result.filter(v=>clusterSelectionIds.has(v.id));
  filtered=result;
@@ -1079,7 +1080,14 @@ document.querySelectorAll('.transport-chip[data-transport]').forEach(button=>but
  document.querySelectorAll('.transport-chip[data-transport]').forEach(chip=>{
   const active=chip===button;chip.classList.toggle('active',active);chip.setAttribute('aria-pressed',String(active));
  });
- clusterSelectionIds=null;selectedVehicle=null;render();
+ clusterSelectionIds=null;selectedVehicle=null;selectedLine=null;hasSearched=false;$('lineSearch').value='';$('clearSearch').style.display='none';
+ if(transportTypeFilter!=='all')mode='all';
+ document.querySelectorAll('.tab').forEach(tab=>tab.classList.toggle('active',tab.dataset.mode===mode));
+ render();
+ if(transportTypeFilter!=='all'&&filtered.length){
+  const bounds=L.latLngBounds(filtered.map(v=>[v.lat,v.lon]));
+  if(bounds.isValid())map.fitBounds(bounds,{padding:[52,52],maxZoom:12,animate:true});
+ }
 }));
 $('locBtn').addEventListener('click',()=>locate(false));
 $('refreshBtn').addEventListener('click',loadData);
