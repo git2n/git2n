@@ -68,6 +68,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 .leaflet-control-zoom{border:1px solid var(--line)!important;box-shadow:0 4px 18px #0005!important}
 .leaflet-control-zoom a{background:#1b0d20!important;color:var(--text)!important;border-color:var(--line)!important}
 .search-card{position:absolute;z-index:700;top:16px;left:18px;right:18px;max-width:620px;display:flex;align-items:center;gap:9px;padding:9px;background:rgba(25,8,29,.94);border:1px solid #4a2a50;border-radius:16px;box-shadow:0 8px 30px #0005;backdrop-filter:blur(16px)}
+.transport-filters{position:absolute;z-index:690;top:76px;left:18px;right:18px;max-width:620px;display:flex;gap:7px;overflow-x:auto;padding:3px 1px 7px;scrollbar-width:none;-webkit-overflow-scrolling:touch;pointer-events:auto}.transport-filters::-webkit-scrollbar{display:none}.transport-chip{flex:none;border:1px solid #5a3861;border-radius:999px;background:rgba(25,8,29,.94);color:#d9c5dc;padding:8px 12px;font-size:11px;font-weight:700;white-space:nowrap;backdrop-filter:blur(12px)}.transport-chip.active{border-color:var(--purple);background:var(--purple);color:#fffaff}.transport-chip.unavailable{opacity:.38;cursor:not-allowed;text-decoration:line-through}
 .search-icon{flex:none;color:var(--muted);margin-left:5px}
 .search-card input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:14px;padding:8px 2px}
 .search-card input::placeholder{color:#858b96}
@@ -163,6 +164,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
  .map-stage{position:absolute;inset:0;min-height:0}
  #map{height:100%;min-height:0}
  .search-card{top:12px;left:12px;right:12px;max-width:none;padding:7px;gap:7px;border-radius:15px}
+ .transport-filters{top:68px;left:12px;right:12px;max-width:none;gap:6px;padding-bottom:6px}.transport-chip{padding:7px 10px;font-size:10px}
+ .map-tools{top:122px}
  .search-card input{font-size:13px;padding:8px 0}
  .search-submit{padding:10px 13px}
  .map-tools{top:82px;right:12px;gap:7px}
@@ -485,6 +488,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
    <button class="search-clear" id="clearSearch" type="button" aria-label="Limpar busca">×</button>
    <button class="search-submit" type="submit">Buscar</button>
   </form>
+  <div class="transport-filters" id="transportFilters" role="group" aria-label="Filtrar tipo de transporte">
+   <button type="button" class="transport-chip active" data-transport="all" aria-pressed="true">Todos</button>
+   <button type="button" class="transport-chip" data-transport="conventional" aria-pressed="false">Convencional</button>
+   <button type="button" class="transport-chip" data-transport="rio" aria-pressed="false">Sistema Rio</button>
+   <button type="button" class="transport-chip" data-transport="brt" aria-pressed="false">BRT</button>
+   <button type="button" class="transport-chip unavailable" disabled title="A fonte GPS municipal atual não fornece posições intermunicipais">Intermunicipal</button>
+   <button type="button" class="transport-chip unavailable" disabled title="A fonte GPS municipal atual não fornece posições STPL/STPC">Vans</button>
+  </div>
   <div class="map-tools">
    <button class="map-tool" id="locBtn" type="button" aria-label="Minha localização" title="Minha localização">◎</button>
    <button class="map-tool" id="refreshBtn" type="button" aria-label="Atualizar ônibus" title="Atualizar dados">↻</button>
@@ -499,6 +510,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
 const API_PATH='/api/sppo';
 const STALE_AFTER_MS=5*60*1000;
 let map,markers,vehicles=[],filtered=[],favorites=readFavorites(),mode='all',userMarker=null,userRadiusCircle=null,userCoords=null,hasSearched=false,selectedVehicle=null,clusterSelectionIds=null;
+let transportTypeFilter='all';
 const MAP_NEARBY_RADIUS_KM=3;
 let mapViewportTrackingReady=false;
 let deferredInstallPrompt=null;
@@ -666,6 +678,16 @@ async function loadData(){
  }finally{$('refreshBtn').textContent='↻'}
 }
 function distanceKm(a,b){const rad=x=>x*Math.PI/180;const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+function transportType(v){
+ const system=normalizeText(v.system||'');
+ const modeValue=normalizeText(v.mode||'');
+ if(modeValue.includes('brt')||['brt','mobi rio','mobirio'].includes(system))return 'brt';
+ if(['rio','sistema rio','rede integrada de onibus'].includes(system))return 'rio';
+ if(['intermunicipal','detro','detro rj'].includes(system)||modeValue.includes('intermunicipal'))return 'intermunicipal';
+ if(['stpl','stpc','van','vans','transporte complementar'].includes(system)||modeValue.includes('van'))return 'vans';
+ if(['sppo','convencional','onibus'].includes(system)||modeValue==='onibus')return 'conventional';
+ return 'conventional';
+}
 function vehicleColor(v){const direction=directionLabel(v.direction);return direction==='Ida'?'#49d69a':direction==='Volta'?'#ffc45c':'#E83FA8'}
 
 function decodeRoutePolyline(encoded,precision=5){
@@ -831,6 +853,7 @@ function render(){
   :hasSearched&&q?vehicles.filter(v=>(mode!=='fav'||favorites.includes(v.line))&&normalizeLine(v.line).includes(normalizeLine(q))):mode==='all'
    ?vehicles.filter(v=>Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&(userCoords?distanceKm(userCoords,v)<=MAP_NEARBY_RADIUS_KM:inViewport(v)))
    :[];
+ if(transportTypeFilter!=='all')result=result.filter(v=>transportType(v)===transportTypeFilter);
  if(mode==='near'&&userCoords)result.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b));
  if(clusterSelectionIds)result=result.filter(v=>clusterSelectionIds.has(v.id));
  filtered=result;
@@ -1047,6 +1070,13 @@ $('lineSearch').addEventListener('input',()=>{
 });
 $('clearSearch').addEventListener('click',()=>{$('lineSearch').value='';$('clearSearch').style.display='none';render();$('lineSearch').focus()});
 document.querySelectorAll('.tab').forEach(el=>el.addEventListener('click',()=>setMode(el.dataset.mode)));
+document.querySelectorAll('.transport-chip[data-transport]').forEach(button=>button.addEventListener('click',()=>{
+ transportTypeFilter=button.dataset.transport||'all';
+ document.querySelectorAll('.transport-chip[data-transport]').forEach(chip=>{
+  const active=chip===button;chip.classList.toggle('active',active);chip.setAttribute('aria-pressed',String(active));
+ });
+ clusterSelectionIds=null;selectedVehicle=null;render();
+}));
 $('locBtn').addEventListener('click',()=>locate(false));
 $('refreshBtn').addEventListener('click',loadData);
 function initializeNearbyMap(){
