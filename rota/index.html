@@ -490,11 +490,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
   </form>
   <div class="transport-filters" id="transportFilters" role="group" aria-label="Filtrar tipo de transporte">
    <button type="button" class="transport-chip active" data-transport="all" aria-pressed="true">Todos</button>
-   <button type="button" class="transport-chip" data-transport="conventional" aria-pressed="false">Convencional</button>
-   <button type="button" class="transport-chip" data-transport="rio" aria-pressed="false">Sistema Rio</button>
    <button type="button" class="transport-chip" data-transport="brt" aria-pressed="false">BRT</button>
-   <button type="button" class="transport-chip unavailable" disabled title="A fonte GPS municipal atual não fornece posições intermunicipais">Intermunicipal</button>
-   <button type="button" class="transport-chip unavailable" disabled title="A fonte GPS municipal atual não fornece posições STPL/STPC">Vans</button>
+   <button type="button" class="transport-chip unavailable" disabled title="Integração com a fonte de GPS intermunicipal ainda não disponível">Intermunicipal</button>
+   <button type="button" class="transport-chip unavailable" disabled title="Frescão ainda não é identificado separadamente na fonte GPS conectada">Frescão</button>
+   <button type="button" class="transport-chip unavailable" disabled title="A fonte GPS atual não identifica o serviço expresso separadamente">Expressos</button>
+   <button type="button" class="transport-chip unavailable" disabled title="A fonte GPS atual não identifica o serviço parador separadamente">Paradores</button>
   </div>
   <div class="map-tools">
    <button class="map-tool" id="locBtn" type="button" aria-label="Minha localização" title="Minha localização">◎</button>
@@ -682,11 +682,11 @@ function transportType(v){
  const system=normalizeText(v.system||'');
  const modeValue=normalizeText(v.mode||'');
  if(modeValue.includes('brt')||['brt','mobi rio','mobirio'].includes(system))return 'brt';
- if(['rio','sistema rio','rede integrada de onibus'].includes(system))return 'rio';
  if(['intermunicipal','detro','detro rj'].includes(system)||modeValue.includes('intermunicipal'))return 'intermunicipal';
- if(['stpl','stpc','van','vans','transporte complementar'].includes(system)||modeValue.includes('van'))return 'vans';
- if(['sppo','convencional','onibus'].includes(system)||modeValue==='onibus')return 'conventional';
- return 'conventional';
+ if(['frescao','frescão','executivo'].includes(system)||modeValue.includes('frescao'))return 'frescao';
+ if(['expresso','expressos'].includes(system)||modeValue.includes('expresso'))return 'expressos';
+ if(['parador','paradores'].includes(system)||modeValue.includes('parador'))return 'paradores';
+ return 'other';
 }
 function vehicleColor(v){const direction=directionLabel(v.direction);return direction==='Ida'?'#49d69a':direction==='Volta'?'#ffc45c':'#E83FA8'}
 
