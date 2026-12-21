@@ -492,7 +492,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline
    <button type="button" class="transport-chip active" data-transport="all" aria-pressed="true">Todos</button>
    <button type="button" class="transport-chip" data-transport="brt" aria-pressed="false">BRT</button>
    <button type="button" class="transport-chip unavailable" disabled title="Integração com a fonte de GPS intermunicipal ainda não disponível">Intermunicipal</button>
-   <button type="button" class="transport-chip unavailable" disabled title="Frescão ainda não é identificado separadamente na fonte GPS conectada">Frescão</button>
+   <button type="button" class="transport-chip" data-transport="frescao" aria-pressed="false">Frescão</button>
    <button type="button" class="transport-chip unavailable" disabled title="A fonte GPS atual não identifica o serviço expresso separadamente">Expressos</button>
    <button type="button" class="transport-chip unavailable" disabled title="A fonte GPS atual não identifica o serviço parador separadamente">Paradores</button>
   </div>
@@ -678,12 +678,16 @@ async function loadData(){
  }finally{$('refreshBtn').textContent='↻'}
 }
 function distanceKm(a,b){const rad=x=>x*Math.PI/180;const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+// Linhas com tarifa EXEC_* no GTFS municipal da SMTR (27 rotas).
+// A classificação usa o número da linha quando o GPS não entrega route_id.
+const FRESCAO_EXECUTIVE_LINES=new Set(['2110','2111','2112','2114','2303','2305','2307','2308','2309','2310','2334','2335','2336','2337','2338','2339','2342','2343','2344','2345','2381','2383','2613','2614','2802','2803','2804']);
 function transportType(v){
  const system=normalizeText(v.system||'');
  const modeValue=normalizeText(v.mode||'');
+ const line=normalizeLine(v.line||'');
  if(modeValue.includes('brt')||['brt','mobi rio','mobirio'].includes(system))return 'brt';
  if(['intermunicipal','detro','detro rj'].includes(system)||modeValue.includes('intermunicipal'))return 'intermunicipal';
- if(['frescao','frescão','executivo'].includes(system)||modeValue.includes('frescao'))return 'frescao';
+ if(FRESCAO_EXECUTIVE_LINES.has(line)||['frescao','executivo'].includes(system)||modeValue.includes('frescao'))return 'frescao';
  if(['expresso','expressos'].includes(system)||modeValue.includes('expresso'))return 'expressos';
  if(['parador','paradores'].includes(system)||modeValue.includes('parador'))return 'paradores';
  return 'other';
