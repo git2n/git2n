@@ -76,7 +76,7 @@ def main():
         trips[tid] = {
             "route": t["route_id"], "service": t.get("service_id", ""),
             "direction": t.get("direction_id", ""),
-            "headsign": t.get("trip_headsign", ""),
+            "headsign": t.get("trip_headsign", ""), "shape": t.get("shape_id", ""),
         }
 
     stop_times = defaultdict(list)
@@ -100,7 +100,7 @@ def main():
             try: headway = int(f.get("headway_secs") or 0)
             except ValueError: headway = 0
             if start is not None and end is not None and headway > 0:
-                frequencies[tid].append([start, end, headway, int(f.get("exact_times") or 0)])
+                frequencies[tid].append([start, end, headway, int(f.get("exact_times") or 0), trips[tid]["service"]])
 
     grouped = defaultdict(list)
     for tid, trip in trips.items():
@@ -108,17 +108,17 @@ def main():
         if len(seq) < 2: continue
         stop_ids = [x[1] for x in seq]
         if len(set(stop_ids)) < 2: continue
-        key = (trip["route"], trip["direction"], trip["headsign"], tuple(stop_ids))
+        key = (trip["route"], trip["direction"], trip["headsign"], trip["shape"], tuple(stop_ids))
         base = seq[0][2]
         offsets = [max(0, x[2] - base) for x in seq]
         grouped[key].append({
             "service": trip["service"], "offsets": offsets,
             "freq": frequencies.get(tid, []),
-            "first": seq[0][3], "last": seq[-1][2],
+            "first": seq[0][3], "last": seq[-1][2], "departure": seq[0][3],
         })
 
     patterns = []
-    for (rid, direction, headsign, stop_ids), samples in grouped.items():
+    for (rid, direction, headsign, shape_id, stop_ids), samples in grouped.items():
         n = min(len(x["offsets"]) for x in samples)
         offsets = [int(statistics.median(x["offsets"][i] for x in samples)) for i in range(n)]
         freqs = []
@@ -127,7 +127,7 @@ def main():
         # Frequency blocks repeat across many trips; deduplicate exact blocks.
         freq_set = sorted({tuple(x) for x in freqs})
         services = sorted({x["service"] for x in samples if x["service"]})
-        key = rid + "|" + str(direction) + "|" + "|".join(stop_ids)
+        key = rid + "|" + str(direction) + "|" + str(shape_id) + "|" + "|".join(stop_ids)
         pid = hashlib.sha1(key.encode()).hexdigest()[:12]
         patterns.append({
             "id": pid, "route": rid, "direction": direction, "headsign": headsign,
