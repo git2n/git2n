@@ -904,20 +904,21 @@ function plannerPlaceLabel(properties){
  const parts=[properties.name,properties.street,properties.housenumber,properties.district||properties.suburb,properties.city||properties.locality,properties.state].filter(Boolean);
  return [...new Set(parts)].join(', ');
 }
-async function searchPlannerPlaces(query){
+async function searchPlannerPlaces(query,{signal}={}){
  const url=new URL('https://photon.komoot.io/api/');
- url.searchParams.set('q',query);
- url.searchParams.set('limit','6');
+ url.searchParams.set('q',query+', Rio de Janeiro, Brasil');
+ url.searchParams.set('limit','8');
  url.searchParams.set('lang','pt');
  url.searchParams.set('lat','-22.9068');
  url.searchParams.set('lon','-43.1729');
+ url.searchParams.set('zoom','12');
  url.searchParams.set('bbox','-43.80,-23.10,-43.00,-22.70');
- const response=await fetch(url.toString(),{headers:{Accept:'application/json'}});
- if(!response.ok)throw new Error('Serviço de endereços indisponível.');
+ const response=await fetch(url.toString(),{headers:{Accept:'application/json'},signal});
+ if(!response.ok)throw new Error('Serviço de endereços respondeu HTTP '+response.status+'.');
  const data=await response.json();
  return (data.features||[]).filter(feature=>feature.geometry&&Array.isArray(feature.geometry.coordinates)&&feature.properties)
-  .map(feature=>({label:plannerPlaceLabel(feature.properties),lat:Number(feature.geometry.coordinates[1]),lon:Number(feature.geometry.coordinates[0])}))
-  .filter(place=>place.label&&Number.isFinite(place.lat)&&Number.isFinite(place.lon));
+  .map(feature=>({label:plannerPlaceLabel(feature.properties),lat:Number(feature.geometry.coordinates[1]),lon:Number(feature.geometry.coordinates[0]),properties:feature.properties}))
+  .filter(place=>place.label&&Number.isFinite(place.lat)&&Number.isFinite(place.lon)&&place.lat>=-23.10&&place.lat<=-22.70&&place.lon>=-43.80&&place.lon<=-43.00);
 }
 function bindPlannerAutocomplete(input){
  const wrap=input.closest('.planner-field');
@@ -925,40 +926,47 @@ function bindPlannerAutocomplete(input){
  suggestions.className='planner-suggestions';
  suggestions.hidden=true;
  wrap.appendChild(suggestions);
- let timer=null,requestId=0;
+ let timer=null,requestId=0,controller=null;
+ const close=()=>{suggestions.hidden=true;suggestions.innerHTML=''};
  input.addEventListener('input',()=>{
   input.dataset.lat='';input.dataset.lon='';input.dataset.place='';
-  suggestions.hidden=true;suggestions.innerHTML='';
+  input.setAttribute('aria-expanded','false');
   if(timer)clearTimeout(timer);
+  if(controller)controller.abort();
+  requestId++;
   const query=input.value.trim();
-  if(query.length<3)return;
+  if(query.length<3){close();return;}
   timer=setTimeout(async()=>{
    const current=++requestId;
+   controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),9000);
    suggestions.hidden=false;
+   input.setAttribute('aria-expanded','true');
    suggestions.innerHTML='<div class="planner-suggestion-status">Buscando endereços…</div>';
    try{
-    const places=await searchPlannerPlaces(query);
+    const places=await searchPlannerPlaces(query,{signal:controller.signal});
     if(current!==requestId)return;
     suggestions.innerHTML='';
-    if(!places.length){suggestions.innerHTML='<div class="planner-suggestion-status">Nenhum endereço encontrado no Rio de Janeiro.</div>';return;}
+    if(!places.length){suggestions.innerHTML='<div class="planner-suggestion-status">Nenhum endereço encontrado nesta região. Tente incluir o bairro ou município.</div>';return;}
     places.forEach(place=>{
      const button=document.createElement('button');
      button.type='button';button.className='planner-suggestion';button.textContent=place.label;
+     button.addEventListener('pointerdown',event=>event.preventDefault());
      button.addEventListener('click',()=>{
       input.value=place.label;input.dataset.lat=String(place.lat);input.dataset.lon=String(place.lon);input.dataset.place=place.label;
-      suggestions.hidden=true;suggestions.innerHTML='';
+      close();input.setAttribute('aria-expanded','false');
       input.dispatchEvent(new Event('change',{bubbles:true}));
      });
      suggestions.appendChild(button);
     });
    }catch(error){
     if(current!==requestId)return;
-    suggestions.innerHTML='<div class="planner-suggestion-status">Não foi possível buscar endereços. Verifique sua conexão e tente novamente.</div>';
-   }
-  },450);
+    suggestions.innerHTML='<div class="planner-suggestion-status">'+(error.name==='AbortError'?'A busca demorou demais. Tente novamente.':'Não foi possível buscar endereços. Verifique a conexão e tente novamente.')+'</div>';
+   }finally{clearTimeout(timeout)}
+  },400);
  });
- input.addEventListener('blur',()=>setTimeout(()=>{suggestions.hidden=true},180));
- input.addEventListener('focus',()=>{if(suggestions.childElementCount)suggestions.hidden=false});
+ input.addEventListener('blur',()=>setTimeout(close,180));
+ input.addEventListener('focus',()=>{if(suggestions.childElementCount){suggestions.hidden=false;input.setAttribute('aria-expanded','true')}});
 }
 function setPlannerLocationOnMap(origin,destination){
  if(!plannerMapLayer)plannerMapLayer=L.layerGroup().addTo(map);
@@ -974,14 +982,14 @@ function setPlannerLocationOnMap(origin,destination){
 function renderPlanner(){
  const list=$('busList');
  list.innerHTML='<div class="planner">'+
-  '<div class="planner-intro"><strong>Como chegar ao seu destino?</strong><span>Informe de onde você sai e para onde quer ir. Escolha um endereço nas sugestões para posicioná-lo no mapa.</span></div>'+
+  '<div class="planner-intro"><strong>Como chegar ao seu destino?</strong><span>Informe origem e destino e selecione uma sugestão para posicionar cada ponto no mapa.</span></div>'+
   '<form id="plannerForm">'+
-   '<div class="planner-field"><label for="plannerOrigin">PONTO DE PARTIDA</label><input id="plannerOrigin" type="text" autocomplete="off" placeholder="Ex.: Copacabana, Rio de Janeiro" required><div class="planner-origin-actions"><button class="planner-location" id="plannerUseLocation" type="button">◎ Usar minha localização</button></div></div>'+
-   '<div class="planner-field"><label for="plannerDestination">DESTINO</label><input id="plannerDestination" type="search" autocomplete="off" placeholder="Ex.: Maracanã, Rio de Janeiro" required></div>'+
+   '<div class="planner-field"><label for="plannerOrigin">PONTO DE PARTIDA</label><input id="plannerOrigin" type="text" autocomplete="off" aria-autocomplete="list" aria-expanded="false" placeholder="Ex.: Copacabana, Rio de Janeiro" required><div class="planner-origin-actions"><button class="planner-location" id="plannerUseLocation" type="button">◎ Usar minha localização</button></div></div>'+
+   '<div class="planner-field"><label for="plannerDestination">DESTINO</label><input id="plannerDestination" type="search" autocomplete="off" aria-autocomplete="list" aria-expanded="false" placeholder="Ex.: Maracanã, Rio de Janeiro" required></div>'+
    '<button class="planner-submit" type="submit">Encontrar ônibus e trajetos</button>'+
   '</form>'+
   '<div class="planner-feedback" id="plannerFeedback" hidden></div>'+
-  '<div class="planner-note">Busca de endereços no Rio de Janeiro. O cálculo das linhas e horários será conectado na próxima etapa.</div>'+
+  '<div class="planner-note">Planejador em implantação: esta etapa confirma os endereços. As alternativas de ônibus dependem da integração completa com o GTFS.</div>'+
  '</div>';
  const originInput=$('plannerOrigin'),destinationInput=$('plannerDestination');
  bindPlannerAutocomplete(originInput);bindPlannerAutocomplete(destinationInput);
@@ -990,13 +998,14 @@ function renderPlanner(){
   if(!navigator.geolocation){button.textContent='Localização indisponível';button.disabled=false;return;}
   navigator.geolocation.getCurrentPosition(position=>{
    const lat=position.coords.latitude,lon=position.coords.longitude;
+   if(lat < -23.10 || lat > -22.70 || lon < -43.80 || lon > -43.00){button.textContent='Fora da área atendida';button.disabled=false;return;}
    originInput.value='Minha localização';
    originInput.dataset.lat=String(lat);originInput.dataset.lon=String(lon);originInput.dataset.place='Minha localização';
    button.textContent='✓ Localização definida';button.disabled=false;
-   setPlannerLocationOnMap({lat,lon,label:'Minha localização'},{lat,lon,label:'Destino ainda não definido'});
+   if(plannerMapLayer)plannerMapLayer.clearLayers();
    map.setView([lat,lon],15,{animate:true});
   },error=>{
-   button.textContent='Não foi possível obter localização';button.disabled=false;
+   button.textContent=error.code===1?'Permita acesso à localização':'Tente localizar novamente';button.disabled=false;
   },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
  });
  $('plannerForm').addEventListener('submit',event=>{
@@ -1005,14 +1014,17 @@ function renderPlanner(){
   const origin={lat:Number(originInput.dataset.lat),lon:Number(originInput.dataset.lon),label:originInput.dataset.place||originInput.value};
   const destination={lat:Number(destinationInput.dataset.lat),lon:Number(destinationInput.dataset.lon),label:destinationInput.dataset.place||destinationInput.value};
   if(!Number.isFinite(origin.lat)||!Number.isFinite(origin.lon)){
-   feedback.hidden=false;feedback.innerHTML='<strong>Selecione um ponto de partida.</strong><span>Digite o endereço e escolha uma das sugestões. Você também pode usar sua localização atual.</span>';originInput.focus();return;
+   feedback.hidden=false;feedback.innerHTML='<strong>Selecione um ponto de partida.</strong><span>Digite o endereço e escolha uma sugestão ou use sua localização atual.</span>';originInput.focus();return;
   }
   if(!Number.isFinite(destination.lat)||!Number.isFinite(destination.lon)){
-   feedback.hidden=false;feedback.innerHTML='<strong>Selecione um destino.</strong><span>Digite o endereço e escolha uma das sugestões exibidas.</span>';destinationInput.focus();return;
+   feedback.hidden=false;feedback.innerHTML='<strong>Selecione um destino.</strong><span>Digite o endereço e escolha uma sugestão exibida.</span>';destinationInput.focus();return;
+  }
+  if(destination.lat < -23.10 || destination.lat > -22.70 || destination.lon < -43.80 || destination.lon > -43.00){
+   feedback.hidden=false;feedback.innerHTML='<strong>Destino fora da área atendida.</strong><span>Por enquanto, a busca está limitada à cidade do Rio de Janeiro.</span>';return;
   }
   setPlannerLocationOnMap(origin,destination);
   feedback.hidden=false;
-  feedback.innerHTML='<strong>Origem e destino localizados no mapa.</strong><span>Os dois pontos foram georreferenciados. Próxima etapa: encontrar paradas acessíveis em até 15 minutos de caminhada e calcular as linhas e integrações usando o GTFS.</span>';
+  feedback.innerHTML='<strong>Origem e destino localizados no mapa.</strong><span>A busca de itinerários ainda não está ativada nesta versão. Não vamos apresentar linhas ou horários sem consultar a base GTFS completa.</span>';
  });
 }
 function locate(nearMode){
