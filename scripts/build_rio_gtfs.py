@@ -134,7 +134,7 @@ def main():
             "id": pid, "route": rid, "direction": direction, "headsign": headsign, "shape": shape_id,
             "stops": list(stop_ids), "offsets": offsets,
             "services": services, "freq": [list(x) for x in freq_set],
-            "departures": sorted({x["departure"] for x in samples if not x["freq"]}),
+            "departures": [list(x) for x in sorted({(x["departure"], x["service"]) for x in samples if not x["freq"]})],
             "first": min(x["first"] for x in samples),
             "last": max(x["last"] for x in samples),
         })
