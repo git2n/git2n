@@ -22,10 +22,11 @@ def download():
             req = urllib.request.Request(url, headers={"User-Agent": "ROTA/1.0 GTFS builder"})
             with urllib.request.urlopen(req, timeout=180) as response:
                 data = response.read()
-            with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                names = set(zf.namelist())
-                if "stops.txt" in names and "routes.txt" in names and "trips.txt" in names and "stop_times.txt" in names:
-                    return zf
+            zf = zipfile.ZipFile(io.BytesIO(data))
+            names = set(zf.namelist())
+            if {"stops.txt", "routes.txt", "trips.txt", "stop_times.txt"}.issubset(names):
+                return zf
+            zf.close()
             raise RuntimeError("Downloaded archive is missing required GTFS files")
         except Exception as exc:
             last = exc
@@ -130,9 +131,10 @@ def main():
         key = rid + "|" + str(direction) + "|" + str(shape_id) + "|" + "|".join(stop_ids)
         pid = hashlib.sha1(key.encode()).hexdigest()[:12]
         patterns.append({
-            "id": pid, "route": rid, "direction": direction, "headsign": headsign,
+            "id": pid, "route": rid, "direction": direction, "headsign": headsign, "shape": shape_id,
             "stops": list(stop_ids), "offsets": offsets,
             "services": services, "freq": [list(x) for x in freq_set],
+            "departures": sorted({x["departure"] for x in samples if not x["freq"]}),
             "first": min(x["first"] for x in samples),
             "last": max(x["last"] for x in samples),
         })
