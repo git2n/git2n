@@ -19,7 +19,7 @@ def download():
     last = None
     for url in URLS:
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "ROTA/1.0 GTFS builder"})
+            req = urllib.request.Request(url, headers={"User-Agent": "ROTA/1.0 GTFS routing-index builder"})
             with urllib.request.urlopen(req, timeout=180) as response:
                 data = response.read()
             zf = zipfile.ZipFile(io.BytesIO(data))
