@@ -1,0 +1,33 @@
+name: Build Rio GTFS routing index
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 6 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rota-transit-engine-20261223
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build compact GTFS index
+        run: python scripts/build_rio_gtfs.py
+      - name: Commit refreshed routing data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rota/data/gtfs-rio.json.gz
+          if git diff --cached --quiet; then
+            echo "GTFS index is unchanged"
+          else
+            git commit -m "Build refreshed Rio GTFS routing index"
+            git push origin HEAD:rota-transit-engine-20261223
+          fi
