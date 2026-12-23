@@ -13,7 +13,7 @@ URLS = [
     "https://dados.mobilidade.rio/gtfs/schedule",
     "https://www.arcgis.com/sharing/rest/content/items/8ffe62ad3b2f42e49814bf941654ea6c/data",
 ]
-OUT = Path(__file__).resolve().parents[1] / "data" / "gtfs-rio.json.gz"
+OUT = Path(__file__).resolve().parents[1] / "rota" / "data" / "gtfs-rio.json.gz"
 
 def download():
     last = None
